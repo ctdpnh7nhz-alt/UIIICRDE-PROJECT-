@@ -1,0 +1,173 @@
+/* UIIICRDE v4.0 design tokens — Obsidian Glass.
+   Anti-slop rules: no neon gradients, no decorative glow, hairline borders only,
+   glass reserved for elevated chrome. Fonts resolve from locally installed files
+   (local() only, zero CDN requests); tabular numerals for all forensic data. */
+
+@font-face {
+  font-family: "UIIICRDE Sans";
+  src: local("Inter"), local("Geist"), local("Segoe UI Variable Text"), local("Segoe UI");
+  font-display: swap;
+}
+@font-face {
+  font-family: "UIIICRDE Mono";
+  src: local("JetBrains Mono"), local("Geist Mono"), local("Cascadia Mono"),
+       local("SFMono-Regular"), local("Consolas");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces — near-black obsidian, cool neutral cast */
+  --bg-void: #06070a;
+  --bg-base: #0a0c10;
+  --bg-raised: #0f1217;
+  --bg-sunken: #070910;
+  --bg-inset: #12161d;
+
+  /* Glass chrome */
+  --glass-tint: rgba(20, 24, 32, 0.62);
+  --glass-tint-strong: rgba(16, 20, 27, 0.82);
+  --glass-blur: blur(24px) saturate(160%);
+  --glass-highlight: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.012) 38%,
+    rgba(255, 255, 255, 0) 100%
+  );
+
+  /* Hairlines */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-soft: rgba(255, 255, 255, 0.05);
+
+  /* Text — measured against --bg-base (#0a0c10) */
+  --text: #f3f5f8;        /* 18.2:1 */
+  --text-secondary: #b3bcc9; /* 9.5:1 */
+  --text-muted: #8b95a3;  /* 5.9:1 */
+  --text-faint: #6f7987;  /* 4.0:1 — decorative only, never body copy */
+
+  /* Accents — desaturated instrument colours */
+  --accent: #8fb6d9;
+  --accent-strong: #a9c9e6;
+  --accent-dim: rgba(143, 182, 217, 0.14);
+  --accent-line: rgba(143, 182, 217, 0.34);
+
+  /* Epistemic tiers */
+  --tier-direct: #7fc0ad;
+  --tier-direct-dim: rgba(127, 192, 173, 0.12);
+  --tier-external: #c9a978;
+  --tier-external-dim: rgba(201, 169, 120, 0.12);
+  --tier-hypothesis: #a99cc9;
+  --tier-hypothesis-dim: rgba(169, 156, 201, 0.12);
+
+  /* Status */
+  --ok: #7fc0ad;
+  --warn: #c9a978;
+  --danger: #d3796f;
+  --danger-dim: rgba(211, 121, 111, 0.13);
+  --danger-line: rgba(211, 121, 111, 0.4);
+  --locked: #b98a86;
+
+  /* Geometry */
+  --radius-panel: 14px;
+  --radius-card: 10px;
+  --radius-pill: 6px;
+  --radius-round: 999px;
+
+  /* Spacing scale (4px base) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* Type scale */
+  --font-sans: "UIIICRDE Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
+    "Segoe UI", system-ui, sans-serif;
+  --font-mono: "UIIICRDE Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas,
+    monospace;
+  --fs-micro: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-base: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+
+  /* Elevation — shadows carry depth, glow is forbidden */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 10px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 28px 70px -24px rgba(0, 0, 0, 0.85), 0 4px 14px rgba(0, 0, 0, 0.45);
+
+  --rail-width: 232px;
+  --inspector-width: 360px;
+  --commandbar-height: 60px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(1200px 700px at 78% -12%, rgba(143, 182, 217, 0.055), transparent 62%),
+    radial-gradient(900px 620px at 8% 108%, rgba(127, 192, 173, 0.035), transparent 60%),
+    var(--bg-void);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.014em; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); text-decoration: none; }
+code, kbd, .mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--line-strong);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+  line-height: 1.2;
+}
+
+::selection { background: rgba(143, 182, 217, 0.28); color: #fff; }
+
+:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.18); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

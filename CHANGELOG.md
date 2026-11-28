@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
+versioning for the engine and dossier schema (`verumseal/1`).
+
+## [4.0.0] — 2026-11-28 — OBSIDIAN
+
+### Added
+
+- Hermetic C++20 core: JSON, crypto (SHA-256, BLAKE3, MD5, MurmurHash3, HMAC, ChaCha20, base64), streaming
+  dual hasher, DSP/FFT, image decoding, EXIF/GPS, dHash, Hough, texture, thread pool.
+- `ForensicDatabase`: WAL-mode SQLite 3.50.4 schema, case/evidence/finding/custody/review/audit/sandbox
+  tables, append-only hash-chained custody ledger, `trg_invalidate_reviews_on_new_evidence`.
+- `EvidenceIngestor`: 128 MiB ceiling, dual digest, dedupe by SHA-256, atomic read-only content-addressed
+  blobs.
+- 55 intelligence modules across GEOINT, MASINT, SOCMINT, FININT, CYBINT, HARDINT and LEGAL, with exact
+  counts 29 FUNCTIONAL / 21 PARTIAL / 5 LOCKED.
+- `GovernanceEnforcer` hard lock on modules 17, 22, 35, 43, 46 at registry, IPC and REST layers.
+- `SecretVault`: DPAPI (Windows) and ChaCha20 + HMAC-SHA256 with a 0600 key file (POSIX); write-only API.
+- `CaseSandbox`: allowlisted forensic tools, path canonicalisation, metacharacter rejection, timeout and
+  process-tree termination with Win32 Job Objects / POSIX process groups.
+- `AiOrchestrator`: deterministic planner, dual-pass verification, local Ollama default, opt-in external
+  providers, untrusted-evidence wrapping and forged-tag neutralisation.
+- Deterministic PDF writer and `VerumSeal` dossier with dual-hash seal manifest.
+- Authenticated loopback API (13 route groups, 256-bit per-launch token) and headless CLI with
+  `--self-check-governance`.
+- Win32 + WebView2 desktop shell with dark titlebar, Mica backdrop, virtual local origin and in-process IPC.
+- Obsidian Glass UI: five views, Ctrl+1…5, Ctrl+K palette, evidence dropzone, module matrix with 423 modal,
+  custody timeline, sandbox terminal, vault and egress kill switch.
+- Six GoogleTest suites (37 assertions) and a CLI governance self-check registered with CTest.
+- Windows and Linux CI workflows, CMake presets, vcpkg manifest, NSIS installer script and release packaging.
+
+### Security
+
+- Locked modules produce no findings and never enter the planner.
+- Uncited `EXTERNAL_RECORD` findings are downgraded to `MODEL_HYPOTHESIS`.
+- Evidence sanitisation neutralises forged `<system>`, `<assistant>`, `<tool>` tags and instruction prefixes.
+- UI enforces a strict CSP with no remote origins.
+
+### Known limits
+
+- PARTIAL modules implement their documented local analysis; regional corpora and ONNX classifiers are the
+  v4.x upgrade path.
+- HTTPS adapters require the optional libcurl build; local Ollama over HTTP is the default transport.
+- The desktop target requires MSVC and the WebView2 SDK and is not built on Linux.

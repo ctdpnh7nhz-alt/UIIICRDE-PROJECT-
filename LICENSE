@@ -1,0 +1,83 @@
+UIIICRDE ETHICAL SOURCE LICENSE
+Version 1.0 — 2026-11-28
+
+Copyright (c) 2026 UIIICRDE / Obsidian Labs. All rights reserved.
+Founder ID: AR-0427
+Lead Architect: Ryan / Mohamed El Karri
+Co-Developer: Moha / Mohamed El Makki
+
+This license governs use of the UIIICRDE v4.0 software, its source code, documentation, user interface,
+schemas and generated artefacts (the "Work"). By using, copying, modifying or distributing the Work you
+accept these terms.
+
+1. GRANT FOR PERMITTED PURPOSE
+
+Subject to the prohibitions in Section 2, you are granted a worldwide, royalty-free, non-exclusive license to
+use, reproduce, modify and distribute the Work, in source or binary form, for:
+
+  (a) personal, academic, journalistic and public-interest research;
+  (b) pro-bono investigation of fraud, missing persons, human trafficking, child exploitation or other
+      serious harm, where the investigation is lawful in the relevant jurisdiction;
+  (c) internal evaluation, testing and security review;
+  (d) development of non-commercial tools that themselves comply with this license.
+
+2. PROHIBITED USES
+
+You may not use the Work, in whole or in part, for:
+
+  (a) authoritarian regimes, political police, or any agency engaged in suppression of dissent, journalists,
+      minorities or civil society;
+  (b) commercial spyware, offensive mercenary cyber operations, or the development or operation of
+      surveillance-as-a-service products;
+  (c) mass civilian surveillance, unlawful wiretapping, covert credential harvesting, or any processing of
+      personal data without a lawful basis;
+  (d) deployment of the governance-locked modules 17, 22, 35, 43 or 46, or any attempt to remove, weaken,
+      recompile around or bypass the HTTP 423 governance boundary;
+  (e) circumvention of the local-first storage policy or the zero-telemetry guarantee in a distributed build;
+  (f) training, fine-tuning or distilling a model whose outputs are presented as this Work's forensic
+      conclusions without the epistemic tier labels intact.
+
+3. COMMERCIAL AND INSTITUTIONAL LICENSING
+
+Enterprise, law-enforcement and government use requires a separate written license from the copyright holder.
+Tiers, seat counts and pricing are set out in the commercial agreement. Unlicensed commercial deployment is
+a breach of this license.
+
+4. ATTRIBUTION AND NOTICE
+
+Any distribution of the Work or a derivative must retain this license, the copyright notice, and the
+governance invariants in GOVERNANCE.md. Modified versions must state clearly that they are modified and may
+not represent themselves as the official UIIICRDE build.
+
+5. NO TRADEMARK RIGHTS
+
+No right is granted to use the names "UIIICRDE", "Obsidian Labs", "VerumSeal" or "AR-0427" except to
+describe the origin of the Work or as required by Section 4.
+
+6. CONTRIBUTIONS
+
+By submitting a contribution you grant the copyright holder a perpetual, irrevocable, worldwide,
+royalty-free license to use, relicensing and distribute it under this license or a later version.
+
+7. NO WARRANTY
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY OF FORENSIC OUTPUT, AND
+NONINFRINGEMENT. FORENSIC RESULTS REQUIRE INDEPENDENT HUMAN REVIEW AND LEGAL VALIDATION.
+
+8. LIMITATION OF LIABILITY
+
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR
+THE USE OR OTHER DEALINGS IN THE WORK.
+
+9. TERMINATION
+
+Any breach of Section 2 terminates this license immediately and automatically. On termination you must cease
+all use and destroy all copies and derivatives in your control.
+
+10. SEVERABILITY AND GOVERNING LAW
+
+If a provision is held unenforceable, the remaining provisions remain in force. This license is governed by
+the laws of Spain, without regard to conflict-of-law rules, and disputes are subject to the courts of
+Barcelona.

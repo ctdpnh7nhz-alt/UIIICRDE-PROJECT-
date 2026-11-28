@@ -1,0 +1,110 @@
+# Intelligence catalogue
+
+55 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
+perform the documented deterministic analysis locally and honestly report the missing corpus/model instead of
+fabricating output. `LOCKED` modules can never execute.
+
+Legend: **Tier** is the primary epistemic output. Network modules require explicit per-run opt-in.
+
+## GEOINT — 01–10
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 01 | ChronoFrame | FUNCTIONAL | DIRECT | JPEG/PNG timestamp extraction, frame delta histogram over decodable frames, container metadata |
+| 02 | MasonryLock | PARTIAL | DIRECT | Canny edges + Hough lines; brick course aspect ratio and mortar spacing statistics |
+| 03 | ShadowCalc | FUNCTIONAL | DIRECT | NOAA solar position: Julian day, declination, equation of time, azimuth/elevation from shadow ratio, latitude/longitude and UTC |
+| 04 | LuminaSky | PARTIAL | EXTERNAL | Open-Meteo historical archive query (cloud cover, shortwave radiation, precipitation) with URL + UTC retrieval |
+| 05 | WindowVector | PARTIAL | DIRECT | Facade contour and morphological grid extraction; frame aspect ratios and shutter geometry |
+| 06 | SocketTrace | PARTIAL | HYPOTHESIS | ROI contour analysis of outlet plate proportions with Type C/F/G/A/B heuristics |
+| 07 | ReflectionDeconv | PARTIAL | DIRECT | LAB-space CLAHE and unsharp mask on specular ROIs, deterministic enhanced crop |
+| 08 | PavementScan | PARTIAL | DIRECT | Gabor/LBP texture descriptors for asphalt, cobblestone, tactile paving, curb profiles |
+| 09 | TopoHorizon | PARTIAL | DIRECT | Sky/ground segmentation and normalised horizon ridgeline vectorisation |
+| 10 | FloraLocate | PARTIAL | HYPOTHESIS | HSV canopy segmentation, dominant foliage colour and leaf-density descriptors (biome cues) |
+
+## MASINT — 11–19
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 11 | GridHum | PARTIAL | DIRECT | STFT around 50/60 Hz and harmonics; ENF peak tracking per frame |
+| 12 | VocalPrism | PARTIAL | DIRECT | Four-band Butterworth/IIR filterbank (sub, formant, presence, air) with WAV stem output |
+| 13 | VoiceUnmask | PARTIAL | HYPOTHESIS | Pitch/formant envelope analysis and synthetic pitch-shift anomaly score |
+| 14 | ReverbGeometry | PARTIAL | DIRECT | Schroeder backward integration for RT60 and room-volume bounds |
+| 15 | SiliconTrace | PARTIAL | DIRECT | Wavelet/median denoising residual and normalised cross-correlation between image pairs |
+| 16 | SirenChime | PARTIAL | DIRECT | Tonal peak tracking of fundamental sweeps (Hi-Lo vs Yelp/Wail profiles) |
+| 17 | KeystrokeAcoustics | **LOCKED** | — | `HTTP_423_GOVERNANCE_LOCKED`; no execution path |
+| 18 | DopplerSpeed | FUNCTIONAL | DIRECT | `v = c·(f_approach − f_recede)/(f_approach + f_recede)` from tracked peaks |
+| 19 | BioAcoustix | PARTIAL | DIRECT | Band-energy onset detection and spectrogram peak segmentation (2–10 kHz) |
+
+## SOCMINT — 20–29
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 20 | GhostSyntax | FUNCTIONAL | DIRECT + HYPOTHESIS | Character/word n-grams, punctuation cadence, type-token ratio, sentence length, cosine similarity |
+| 21 | MultiApp600 | PARTIAL | EXTERNAL | Async existence checks across ten public developer/social endpoints with backoff |
+| 22 | SilentProbe | **LOCKED** | — | `HTTP_423_GOVERNANCE_LOCKED`; covert presence probing disabled |
+| 23 | AvatarDecompress | FUNCTIONAL | DIRECT | 9×8 grayscale resize, 64-bit dHash, exact Hamming distance between case avatars |
+| 24 | CircadianWheel | FUNCTIONAL | DIRECT + HYPOTHESIS | 24-hour UTC histogram, circular mean/variance, quiet-window trough, UTC offset window |
+| 25 | SnowflakeTimer | FUNCTIONAL | DIRECT | Discord `(id>>22)+1420070400000`, X `(id>>22)+1288834974657`, Instagram `(id>>23)+1314220021721` |
+| 26 | ForumGrafter | FUNCTIONAL | DIRECT | Offline HTML/JSON thread parsing; author-reply directed graph and quote lineage |
+| 27 | HandlePermutator | FUNCTIONAL | DIRECT | Leetspeak, separator swaps, birth-year suffixes, prefix/suffix permutations |
+| 28 | LanguageTransfer | PARTIAL | HYPOTHESIS | Unicode script distribution, function-word frequency, punctuation/false-friend cues |
+| 29 | CrossPlatformNexus | FUNCTIONAL | HYPOTHESIS | Weighted identity clusters over handles, dHash matches, bio links and stylometry scores |
+
+## FININT — 30–39
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 30 | PeelBreaker | FUNCTIONAL | DIRECT + HYPOTHESIS | UTXO peel-chain detection: change ratio > 0.85 plus round payment output |
+| 31 | OriginGas | FUNCTIONAL | DIRECT | First inbound native gas funder trace across imported EVM ledgers |
+| 32 | BridgeCorrelator | FUNCTIONAL | HYPOTHESIS | Cross-chain lock/mint matching by time window and amount-minus-fee |
+| 33 | DrainerBytecode | FUNCTIONAL | DIRECT | Static selector/opcode scan for `permit`, `setApprovalForAll`, `transferFrom` drain patterns |
+| 34 | MempoolSentry | FUNCTIONAL | EXTERNAL | mempool.space adapter: UTXOs, confirmations, fee rates, RBF flags |
+| 35 | MixerDeanonymizer | **LOCKED** | — | `HTTP_423_GOVERNANCE_LOCKED` |
+| 36 | ExchangeDepositCluster | FUNCTIONAL | HYPOTHESIS | Common-input ownership and sweep-to-hot-wallet clustering over imported ledgers |
+| 37 | CryptoInvoiceAudit | FUNCTIONAL | DIRECT | Deterministic reconciliation of amounts, addresses, tx hashes and fiat deltas |
+| 38 | NFTSleeperTrace | FUNCTIONAL | EXTERNAL | Blockscout ERC-721 transfer history, dormant holds and wash loops |
+| 39 | FiatGatewayCorrelator | FUNCTIONAL | HYPOTHESIS | Timestamp/amount/reference matching between bank CSV and on-chain withdrawals |
+
+## CYBINT — 40–48
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 40 | ShieldPierce | FUNCTIONAL | EXTERNAL + DIRECT | Passive DNS, crt.sh certificate transparency JSON, MurmurHash3 favicon hash |
+| 41 | OnionScraper | PARTIAL | DIRECT | Offline .onion HTML snapshot parsing: emails, PGP keys, BTC/XMR addresses, internal links |
+| 42 | BreachedIdentitySearch | PARTIAL | EXTERNAL | HIBP v3 breach metadata with vault-held key (names/dates only, never passwords) |
+| 43 | CanaryDeployer | **LOCKED** | — | `HTTP_423_GOVERNANCE_LOCKED`; active beacon deployment prohibited |
+| 44 | SSLChainXray | FUNCTIONAL | EXTERNAL | TLS handshake with full X.509 chain: SANs, issuer, SHA-256 fingerprint, validity, key algorithm |
+| 45 | SSHKeyPivot | FUNCTIONAL | DIRECT | `ssh-ed25519` / `ssh-rsa` parser, MD5 and SHA-256 fingerprints, cross-case reuse graph |
+| 46 | VPNLeaker | **LOCKED** | — | `HTTP_423_GOVERNANCE_LOCKED` |
+| 47 | MalPayloadDetonator | FUNCTIONAL | DIRECT | Static only: PE/ELF headers, section entropy, ASCII/UTF-16 string carving, IOC regexes |
+| 48 | PhishKitCloner | FUNCTIONAL | DIRECT | Static only: exfiltration endpoints, Telegram bot tokens, brand-impersonation assets |
+
+## HARDINT — 49–54
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 49 | BSSIDTriangulator | PARTIAL | HYPOTHESIS | IEEE 802.11 OUI resolver, log-distance path-loss estimation from wardriving CSV |
+| 50 | CellTowerCoverage | PARTIAL | DIRECT | MCC/MNC/LAC/CID parsing and sector azimuth geometry from cell logs |
+| 51 | IMSIBurnerAudit | FUNCTIONAL | DIRECT | CDR/IMEI/IMSI analysis: short-lived SIM swaps, co-located handset transitions, call bursts |
+| 52 | BruceM5Bridge | FUNCTIONAL | DIRECT | M5StickC Plus2 (Bruce) and ESP32 Sub-GHz/Wi-Fi/BLE passive capture import |
+| 53 | SDRSpectrumAnalyzer | FUNCTIONAL | DIRECT | complex64 IQ reader, windowed FFT power spectral density, carrier peak detection |
+| 54 | ExifHexCarver | FUNCTIONAL | DIRECT | JPEG EXIF/XMP/IPTC, PNG chunks, PDF Info/XMP, magic mismatch, trailing-data carving |
+
+## LEGAL — 55
+
+| ID | Module | Status | Tier | Implementation |
+|----|--------|--------|------|----------------|
+| 55 | VerumSeal | FUNCTIONAL | DIRECT | Deterministic PDF: case metadata, evidence inventory with dual hashes, custody chain, review stamp, three segregated finding sections, governance attestation; `.seal.json` manifest with PDF SHA-256 + BLAKE3 |
+
+## Locked modules
+
+| ID | Name | Why locked |
+|----|------|-----------|
+| 17 | KeystrokeAcoustics | Acoustic keystroke inference is surveillance-grade and requires a warrant |
+| 22 | SilentProbe | Covert active presence probing |
+| 35 | MixerDeanonymizer | De-anonymisation of financial mixers |
+| 43 | CanaryDeployer | Active beacon/canary deployment |
+| 46 | VPNLeaker | Covert endpoint attribution |
+
+These five are `ModuleStatus::LockedHttp423`, return `HTTP_423_GOVERNANCE_LOCKED` at every entry point, and are
+excluded from orchestration planning. The compile-time set lives in `GovernanceEnforcer::locked_module_ids()`.

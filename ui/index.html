@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' local('Inter') local('Geist') local('JetBrains Mono'); connect-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>UIIICRDE v4.0 — Forensic Workstation</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/views.css" />
+</head>
+<body>
+  <div id="auth-gate" class="auth-gate" hidden>
+    <form class="auth-card glass" id="auth-form" autocomplete="off">
+      <div class="auth-mark">AR-0427</div>
+      <h1>UIIICRDE <span>v4.0</span></h1>
+      <p class="auth-sub">Local session authentication. The per-launch 256-bit token is printed by
+        <code>uiiicrde_cli --serve</code> and never leaves this machine.</p>
+      <label class="field">
+        <span>Session token</span>
+        <input id="auth-token" type="password" spellcheck="false" placeholder="64 hex characters" />
+      </label>
+      <p class="auth-error" id="auth-error" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Unlock workstation</button>
+      <p class="auth-foot">Local-first · zero telemetry · no external transmission by default</p>
+    </form>
+  </div>
+
+  <div class="shell" id="shell" hidden>
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="rail-brand">
+        <div class="rail-sigil">U</div>
+        <div class="rail-brand-text">
+          <strong>UIIICRDE</strong>
+          <span>v4.0 · AR-0427</span>
+        </div>
+      </div>
+
+      <nav class="rail-nav" id="rail-nav">
+        <button class="rail-item" data-view="intake" aria-current="page">
+          <span class="rail-key">1</span>
+          <span class="rail-label">Intake Command</span>
+        </button>
+        <button class="rail-item" data-view="modules">
+          <span class="rail-key">2</span>
+          <span class="rail-label">Module Matrix</span>
+        </button>
+        <button class="rail-item" data-view="custody">
+          <span class="rail-key">3</span>
+          <span class="rail-label">Custody &amp; Evidence</span>
+        </button>
+        <button class="rail-item" data-view="sandbox">
+          <span class="rail-key">4</span>
+          <span class="rail-label">Case Sandbox</span>
+        </button>
+        <button class="rail-item" data-view="vault">
+          <span class="rail-key">5</span>
+          <span class="rail-label">Vault &amp; Governance</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="rail-status">
+          <span class="dot dot-ok" id="rail-engine-dot"></span>
+          <span id="rail-engine">engine booting</span>
+        </div>
+        <div class="rail-status">
+          <span class="dot" id="rail-net-dot"></span>
+          <span id="rail-net">LOCAL ONLY</span>
+        </div>
+        <div class="rail-meta">55 modules · 5 hard-locked</div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="commandbar glass" role="banner">
+        <div class="commandbar-case">
+          <label class="case-select">
+            <span class="case-select-label">Active case</span>
+            <select id="case-select" aria-label="Active case"></select>
+          </label>
+          <button class="btn btn-quiet" id="case-new" type="button">New case</button>
+        </div>
+        <div class="commandbar-actions">
+          <button class="search-trigger" id="palette-open" type="button">
+            <span>Search cases, modules, evidence</span>
+            <kbd>Ctrl</kbd><kbd>K</kbd>
+          </button>
+          <span class="pill pill-lock" title="Modules 17, 22, 35, 43, 46 are locked at the governance boundary">
+            HTTP 423 enforced
+          </span>
+        </div>
+      </header>
+
+      <main class="view-host" id="view-host" tabindex="-1"></main>
+    </div>
+
+    <aside class="inspector glass" id="inspector" aria-label="Evidence and finding inspector">
+      <div class="inspector-head">
+        <div>
+          <span class="eyebrow">Inspector</span>
+          <h2 id="inspector-title">Case posture</h2>
+        </div>
+        <button class="icon-btn" id="inspector-close" type="button" aria-label="Collapse inspector">×</button>
+      </div>
+      <div class="inspector-body" id="inspector-body">
+        <p class="muted">Select evidence, a module or a finding to inspect its provenance.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="palette-backdrop" id="palette" hidden>
+    <div class="palette glass" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input id="palette-input" type="text" placeholder="Jump to a case, module, evidence item or action…"
+             autocomplete="off" spellcheck="false" />
+      <div class="palette-results" id="palette-results"></div>
+      <div class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>Enter</kbd> open</span>
+        <span><kbd>Esc</kbd> close</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal glass" role="dialog" aria-modal="true" id="modal-panel"></div>
+  </div>
+
+  <div class="toast-host" id="toasts" aria-live="polite"></div>
+
+  <script src="/js/bridge.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/views.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — LLM client. Local Ollama is the default; Venice, OpenRouter,
+// UIIICRDE v4.1 — LLM client. Local Ollama is the default; Venice, OpenRouter,
 // 7API and Gemini are reachable only when the execution policy explicitly allows
 // external transmission, and their keys live in the DPAPI vault.
 #pragma once

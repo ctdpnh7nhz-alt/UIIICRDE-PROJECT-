@@ -43,8 +43,8 @@ std::string VeniceClient::resolve_key(std::string* error) const {
   const std::string from_env = env_or("VENICE_API_KEY", "");
   if (!from_env.empty()) return from_env;
   if (error != nullptr) {
-    *error = "VENICE_API_KEY is not set. Add it in Vault & Governance (stored encrypted) or export "
-             "VENICE_API_KEY.";
+    *error = "No analysis gateway credential is configured. Add it under Settings → Gateway "
+             "(stored encrypted) or export VENICE_API_KEY.";
   }
   return {};
 }

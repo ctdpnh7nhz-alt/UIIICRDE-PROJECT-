@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — self-contained cryptographic primitives (no external TLS or
+// UIIICRDE v4.1 — self-contained cryptographic primitives (no external TLS or
 // crypto provider required for hashing, sealing and token generation).
 #pragma once
 

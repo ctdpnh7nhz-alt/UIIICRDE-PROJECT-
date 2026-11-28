@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — Venice AI client (OpenAI-compatible chat completions with
+// UIIICRDE v4.1 — Venice AI client (OpenAI-compatible chat completions with
 // function calling, built-in web search/scraping and reasoning effort).
 #pragma once
 

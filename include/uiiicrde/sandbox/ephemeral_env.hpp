@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — ephemeral, disk-isolated execution environment for OSINT tooling.
+// UIIICRDE v4.1 — ephemeral, disk-isolated execution environment for OSINT tooling.
 //
 // The terminal runs inside a throwaway container (Docker/Podman) with its own
 // writable layer, tmpfs scratch space and no host bind mounts other than the

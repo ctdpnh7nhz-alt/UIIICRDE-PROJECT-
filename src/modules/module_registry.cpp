@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "uiiicrde/modules/governance_enforcer.hpp"
+#include "uiiicrde/modules/osint.hpp"
 #include "uiiicrde/storage/forensic_db.hpp"
 
 namespace uiiicrde {
@@ -241,6 +242,7 @@ void register_all_modules(ModuleRegistry& registry) {
   register_cybint_modules(registry);
   register_hardint_modules(registry);
   register_legal_modules(registry);
+  register_osint_modules(registry);
 }
 
 }  // namespace uiiicrde

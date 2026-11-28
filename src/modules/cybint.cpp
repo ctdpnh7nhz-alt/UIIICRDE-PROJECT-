@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — CYBINT modules 40-48.
+// UIIICRDE v4.1 — CYBINT modules 40-48.
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -142,7 +142,7 @@ class BreachedIdentitySearch final : public ModuleBase {
     HttpRequestSpec request;
     request.url = url;
     request.headers.emplace_back("hibp-api-key", *key);
-    request.headers.emplace_back("User-Agent", "UIIICRDE/4.0");
+    request.headers.emplace_back("User-Agent", "UIIICRDE/4.1");
     const HttpResponse response = client->send(request);
     if (response.status == 404) {
       Json data = Json::object();

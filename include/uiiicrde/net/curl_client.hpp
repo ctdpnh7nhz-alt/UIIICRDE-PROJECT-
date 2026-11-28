@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — HTTPS transport via the system curl binary.
+// UIIICRDE v4.1 — HTTPS transport via the system curl binary.
 //
 // The portable build has no TLS stack of its own. When libcurl is not compiled in
 // (UIIICRDE_WITH_CURL), this transport shells out to the platform curl with a

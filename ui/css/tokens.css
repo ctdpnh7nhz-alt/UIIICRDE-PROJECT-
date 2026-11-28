@@ -1,7 +1,6 @@
-/* UIIICRDE v4.0 design tokens — Obsidian Glass.
-   Anti-slop rules: no neon gradients, no decorative glow, hairline borders only,
-   glass reserved for elevated chrome. Fonts resolve from locally installed files
-   (local() only, zero CDN requests); tabular numerals for all forensic data. */
+/* UIIICRDE v4.1 — design tokens.
+   Restrained instrument palette: near-black ink, slate glass, one cool accent.
+   No neon, no gradient text, no decorative glow. Fonts resolve locally. */
 
 @font-face {
   font-family: "UIIICRDE Sans";
@@ -18,158 +17,145 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces — near-black obsidian, cool neutral cast */
-  --bg-void: #06070a;
-  --bg-base: #0a0c10;
-  --bg-raised: #0f1217;
-  --bg-sunken: #070910;
-  --bg-inset: #12161d;
+  /* Ink surfaces */
+  --ink-000: #06070a;
+  --ink-050: #090b0f;
+  --ink-100: #0d1015;
+  --ink-150: #12151b;
+  --ink-200: #171b22;
+  --ink-300: #1e242d;
 
-  /* Glass chrome */
-  --glass-tint: rgba(20, 24, 32, 0.62);
-  --glass-tint-strong: rgba(16, 20, 27, 0.82);
-  --glass-blur: blur(24px) saturate(160%);
-  --glass-highlight: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.055) 0%,
-    rgba(255, 255, 255, 0.012) 38%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  --panel: rgba(19, 22, 29, 0.72);
+  --panel-solid: #12151b;
+  --panel-strong: rgba(24, 28, 36, 0.9);
+  --panel-hover: rgba(255, 255, 255, 0.045);
 
   /* Hairlines */
-  --line: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-soft: rgba(255, 255, 255, 0.045);
   --line-strong: rgba(255, 255, 255, 0.14);
-  --line-soft: rgba(255, 255, 255, 0.05);
 
-  /* Text — measured against --bg-base (#0a0c10) */
-  --text: #f3f5f8;        /* 18.2:1 */
-  --text-secondary: #b3bcc9; /* 9.5:1 */
-  --text-muted: #8b95a3;  /* 5.9:1 */
-  --text-faint: #6f7987;  /* 4.0:1 — decorative only, never body copy */
+  /* Text, measured on --ink-050 */
+  --text: #eef1f6;          /* 17.8:1 */
+  --text-2: #a9b3c1;        /* 8.7:1 */
+  --text-3: #78828f;        /* 4.6:1 */
 
-  /* Accents — desaturated instrument colours */
-  --accent: #8fb6d9;
-  --accent-strong: #a9c9e6;
-  --accent-dim: rgba(143, 182, 217, 0.14);
-  --accent-line: rgba(143, 182, 217, 0.34);
+  /* Accent: cool slate blue, used sparingly */
+  --accent: #a8c6e4;
+  --accent-strong: #c4daf0;
+  --accent-ink: #08111a;
+  --accent-soft: rgba(168, 198, 228, 0.12);
+  --accent-line: rgba(168, 198, 228, 0.28);
 
-  /* Epistemic tiers */
-  --tier-direct: #7fc0ad;
-  --tier-direct-dim: rgba(127, 192, 173, 0.12);
-  --tier-external: #c9a978;
-  --tier-external-dim: rgba(201, 169, 120, 0.12);
-  --tier-hypothesis: #a99cc9;
-  --tier-hypothesis-dim: rgba(169, 156, 201, 0.12);
+  /* Provenance tiers */
+  --tier-direct: #8acdb6;
+  --tier-direct-soft: rgba(138, 205, 182, 0.12);
+  --tier-external: #d9b987;
+  --tier-external-soft: rgba(217, 185, 135, 0.12);
+  --tier-hypothesis: #b3a6d4;
+  --tier-hypothesis-soft: rgba(179, 166, 212, 0.12);
 
   /* Status */
-  --ok: #7fc0ad;
-  --warn: #c9a978;
-  --danger: #d3796f;
-  --danger-dim: rgba(211, 121, 111, 0.13);
-  --danger-line: rgba(211, 121, 111, 0.4);
-  --locked: #b98a86;
+  --ok: #8acdb6;
+  --warn: #d9b987;
+  --danger: #e08f86;
+  --danger-soft: rgba(224, 143, 134, 0.12);
+  --locked: #c99a95;
 
   /* Geometry */
-  --radius-panel: 14px;
-  --radius-card: 10px;
-  --radius-pill: 6px;
-  --radius-round: 999px;
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
 
-  /* Spacing scale (4px base) */
+  /* Spacing */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
   --s-4: 16px;
   --s-5: 20px;
   --s-6: 24px;
-  --s-8: 32px;
-  --s-10: 40px;
-  --s-12: 48px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
 
-  /* Type scale */
-  --font-sans: "UIIICRDE Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
+  /* Type */
+  --sans: "UIIICRDE Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
     "Segoe UI", system-ui, sans-serif;
-  --font-mono: "UIIICRDE Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas,
+  --mono: "UIIICRDE Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas,
     monospace;
   --fs-micro: 10.5px;
   --fs-xs: 11.5px;
   --fs-sm: 12.5px;
-  --fs-base: 13.5px;
-  --fs-md: 15px;
-  --fs-lg: 18px;
-  --fs-xl: 22px;
-  --fs-2xl: 28px;
+  --fs-base: 14px;
+  --fs-md: 15.5px;
+  --fs-lg: 19px;
+  --fs-xl: 24px;
+  --fs-2xl: 30px;
 
-  /* Elevation — shadows carry depth, glow is forbidden */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 10px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
-  --shadow-3: 0 28px 70px -24px rgba(0, 0, 0, 0.85), 0 4px 14px rgba(0, 0, 0, 0.45);
+  /* Depth */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 14px 40px -22px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 36px 90px -36px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.5);
 
-  --rail-width: 232px;
-  --inspector-width: 360px;
-  --commandbar-height: 60px;
+  --rail-width: 72px;
+  --topbar-height: 64px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 * { box-sizing: border-box; }
 
-html, body {
-  height: 100%;
-  margin: 0;
-}
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
 
 body {
   background:
-    radial-gradient(1200px 700px at 78% -12%, rgba(143, 182, 217, 0.055), transparent 62%),
-    radial-gradient(900px 620px at 8% 108%, rgba(127, 192, 173, 0.035), transparent 60%),
-    var(--bg-void);
+    radial-gradient(1100px 620px at 82% -18%, rgba(168, 198, 228, 0.045), transparent 60%),
+    radial-gradient(900px 560px at 4% 112%, rgba(138, 205, 182, 0.03), transparent 58%),
+    var(--ink-000);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--sans);
   font-size: var(--fs-base);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.014em; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; }
 p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: var(--accent); text-decoration: none; }
-code, kbd, .mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, kbd, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
+  font-size: 10px;
   padding: 2px 5px;
-  border: 1px solid var(--line);
-  border-bottom-color: var(--line-strong);
   border-radius: 5px;
+  border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
-  font-size: var(--fs-micro);
-  line-height: 1.2;
+  color: var(--text-3);
 }
-
-::selection { background: rgba(143, 182, 217, 0.28); color: #fff; }
+::selection { background: rgba(168, 198, 228, 0.25); }
 
 :focus-visible {
   outline: 2px solid var(--accent-line);
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
-  border: 2px solid transparent;
-  background-clip: padding-box;
   border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.18); }
+::-webkit-scrollbar-track { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
-
-[hidden] { display: none !important; }

@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — bounded worker pool used for hashing, DSP, OCR and imaging.
+// UIIICRDE v4.1 — bounded worker pool used for hashing, DSP, OCR and imaging.
 #pragma once
 
 #include <condition_variable>

@@ -1,6 +1,6 @@
 # Intelligence catalogue
 
-55 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
+61 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
 perform the documented deterministic analysis locally and honestly report the missing corpus/model instead of
 fabricating output. `LOCKED` modules can never execute.
 
@@ -95,6 +95,20 @@ Legend: **Tier** is the primary epistemic output. Network modules require explic
 | ID | Module | Status | Tier | Implementation |
 |----|--------|--------|------|----------------|
 | 55 | VerumSeal | FUNCTIONAL | DIRECT | Deterministic PDF: case metadata, evidence inventory with dual hashes, custody chain, review stamp, three segregated finding sections, governance attestation; `.seal.json` manifest with PDF SHA-256 + BLAKE3 |
+
+## OSINT expansion — 56–61
+
+Added in 4.1. All six are fully local unless noted; **MapWeave** and **DomainLens** require the per-run
+external-transmission opt-in.
+
+| ID | Module | Discipline | Status | Tier | Implementation |
+|----|--------|------------|--------|------|----------------|
+| 56 | SignalGrep | CYBINT | FUNCTIONAL | DIRECT | Bounded tokenizer with validators: emails, phones, IPv4, URLs, domains, BTC/ETH/XMR, onion services, Telegram tokens, SSH keys, MAC, IBAN (mod-97), JWT, MD5/SHA-1/SHA-256, coordinates; SHA-256-bound evidence |
+| 57 | MeshTrace | SOCMINT | FUNCTIONAL | DIRECT | Deterministic profile-URL footprint across 66 platforms; optional bounded HEAD/GET presence probe with soft-404 caveat |
+| 58 | DomainLens | CYBINT | FUNCTIONAL | DIRECT/EXTERNAL | DNS over HTTPS, SPF/DMARC, RDAP registration, certificate-transparency subdomains, Wayback history and IP geolocation; every record carries URL + UTC |
+| 59 | MapWeave | GEOINT | FUNCTIONAL | EXTERNAL | Ten provider deep links plus two dated NASA GIBS / Esri frames for visual change review, SHA-256 bound |
+| 60 | DossierParse | LEGAL | FUNCTIONAL | DIRECT | PDF object walk, in-tree DEFLATE and text-operator decoding; page count, Info metadata, honest scanned-document report |
+| 61 | ContactWeave | SOCMINT | FUNCTIONAL | DIRECT | E.164 normalisation with calling-code table, country/region derivation, Gravatar existence, deterministic search pivots |
 
 ## Locked modules
 

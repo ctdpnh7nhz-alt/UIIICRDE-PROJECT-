@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(UIIICRDE
-  VERSION 4.0.0
-  DESCRIPTION "UIIICRDE v4.0 local-first forensic OSINT/GEOINT/MASINT workstation"
+  VERSION 4.1.0
+  DESCRIPTION "UIIICRDE v4.1 local-first forensic OSINT/GEOINT/MASINT workstation"
   LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -57,6 +57,8 @@ add_library(uiiicrde_core STATIC
   src/core/paths.cpp
   src/core/dsp.cpp
   src/core/imaging.cpp
+  src/core/inflate.cpp
+  src/core/pdf_text.cpp
   src/core/thread_pool.cpp
   src/core/process.cpp
   src/net/http_client.cpp
@@ -76,6 +78,7 @@ add_library(uiiicrde_core STATIC
   src/modules/cybint.cpp
   src/modules/hardint.cpp
   src/modules/legal.cpp
+  src/modules/osint.cpp
   src/sandbox/case_sandbox.cpp
   src/sandbox/ephemeral_env.cpp
   src/orchestrator/untrusted_evidence.cpp

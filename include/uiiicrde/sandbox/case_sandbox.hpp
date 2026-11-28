@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — case-scoped sandbox for allowlisted forensic CLI utilities.
+// UIIICRDE v4.1 — case-scoped sandbox for allowlisted forensic CLI utilities.
 // Path canonicalisation, shell-metacharacter rejection, bounded timeout and
 // process-tree termination. Never invokes a shell.
 #pragma once

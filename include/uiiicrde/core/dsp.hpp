@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — deterministic DSP used by the MASINT modules (ENF, RT60,
+// UIIICRDE v4.1 — deterministic DSP used by the MASINT modules (ENF, RT60,
 // Doppler, band separation, tonal tracking, IQ spectrum analysis).
 #pragma once
 

@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — local-first storage path policy. No path in this program may
+// UIIICRDE v4.1 — local-first storage path policy. No path in this program may
 // resolve outside the per-user UIIICRDE storage root unless a human overrides it.
 #pragma once
 

@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — dual-pass orchestrator: plan/dispatch, then verify every claim
+// UIIICRDE v4.1 — dual-pass orchestrator: plan/dispatch, then verify every claim
 // against raw DIRECT_OBSERVATION module output.
 #pragma once
 

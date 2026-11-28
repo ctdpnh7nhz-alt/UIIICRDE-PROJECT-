@@ -1,6 +1,6 @@
 <div align="center">
 
-# UIIICRDE v4.0
+# UIIICRDE v4.1
 
 **Unidad Internacional de Inteligencia, Investigación, Coordinación, Respuesta y Defensa Estratégica**
 
@@ -10,12 +10,12 @@ Local-first forensic OSINT / GEOINT / MASINT / SOCMINT / FININT / CYBINT / HARDI
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-0a0c10?style=flat-square&logo=windows&logoColor=white)](#build)
 [![UI](https://img.shields.io/badge/UI-Win32%20%2B%20WebView2-8fb6d9?style=flat-square&logo=microsoftedge&logoColor=white)](#desktop-shell)
 [![Build](https://img.shields.io/badge/build-CMake%203.28%2B%20%2B%20Ninja-064F8C?style=flat-square&logo=cmake&logoColor=white)](CMakeLists.txt)
-[![Tests](https://img.shields.io/badge/tests-37%20passing-7fc0ad?style=flat-square)](tests)
-[![Modules](https://img.shields.io/badge/modules-55%20%C2%B7%2029%2F21%2F5-8fb6d9?style=flat-square)](#intelligence-catalogue)
+[![Tests](https://img.shields.io/badge/tests-44%20passing-7fc0ad?style=flat-square)](tests)
+[![Modules](https://img.shields.io/badge/modules-61%20%C2%B7%2035%2F21%2F5-8fb6d9?style=flat-square)](#intelligence-catalogue)
 [![Governance](https://img.shields.io/badge/governance-HTTP%20423%20hard%20lock-b98a86?style=flat-square)](#hard-laws)
 [![Telemetry](https://img.shields.io/badge/telemetry-zero-7fc0ad?style=flat-square)](#hard-laws)
 [![License](https://img.shields.io/badge/license-Ethical%20Source-c9a978?style=flat-square)](LICENSE)
-[![Status](https://img.shields.io/badge/status-v4.0.0%20OBSIDIAN-0a0c10?style=flat-square)](#)
+[![Status](https://img.shields.io/badge/status-v4.1.0%20OBSIDIAN-0a0c10?style=flat-square)](#)
 
 Founder ID `AR-0427` · Obsidian Labs · Lead Architect **Ryan / Mohamed El Karri** · Co-Developer **Moha / Mohamed El Makki**
 
@@ -25,11 +25,17 @@ Founder ID `AR-0427` · Obsidian Labs · Lead Architect **Ryan / Mohamed El Karr
 
 ## What this is
 
-UIIICRDE v4.0 is a native C++20 forensic workstation for lawful investigations: fraud, missing persons,
+UIIICRDE v4.1 is a native C++20 forensic workstation for lawful investigations: fraud, missing persons,
 infrastructure abuse and evidence preservation. It ingests artefacts, hashes them twice, records an
-append-only custody chain, runs 55 intelligence modules across seven disciplines, and exports a
+append-only custody chain, runs 61 intelligence modules across seven disciplines, and exports a
 court-style VerumSeal dossier in which every statement is tagged as **direct observation**, **external
 record** or **model hypothesis**.
+
+4.1 adds six working OSINT modules (indicator classification, username footprinting, domain/IP
+intelligence, dated satellite comparison, PDF document parsing and contact pivots), in-tree DEFLATE and PDF
+text extraction, and a chat-first interface in which the model, module registry and credential values never
+appear. Analysts upload a statement, PDF or photograph, ask in plain language, and compare a coordinate
+across Google, OpenStreetMap, Esri, Sentinel and NASA.
 
 The engine is hermetic. The only third-party code compiled into the core is a vendored SQLite 3.50.4
 amalgamation; SHA-256, BLAKE3, MD5, MurmurHash3, HMAC, ChaCha20, FFT/DSP, image decoding, EXIF parsing
@@ -89,7 +95,7 @@ narrative tagged `MODEL_HYPOTHESIS`.
 | Web scraping | on | Venice `enable_web_scraping` for URLs in the prompt. |
 | Tools | 8 | `list_modules`, `run_module`, `list_evidence`, `read_evidence`, `terminal`, `web_fetch`, `seal_dossier`, `finish`. |
 
-The 55-module catalogue is exposed to the model through tool calls, not pasted into the prompt. Locked
+The 61-module catalogue is exposed to the model through tool calls, not pasted into the prompt. Locked
 modules 17/22/35/43/46 are rejected at the tool boundary with HTTP 423, so the model cannot talk its way
 past the governance lock.
 
@@ -113,10 +119,30 @@ analyst's disk because it never gets a host shell.
 
 ## Screenshots
 
-![Intake command center](docs/screenshots/ui-intake.png)
-![55-module matrix](docs/screenshots/ui-modules.png)
-![Custody and evidence](docs/screenshots/ui-custody.png)
-![Vault and governance](docs/screenshots/ui-vault.png)
+The interface is one chat surface. The model, module registry and credential values are not shown; evidence,
+geospatial comparison, the dossier and settings are one keystroke away.
+
+**Workspace** — case posture, evidence count and a rounded composer.
+
+![Workspace](docs/screenshots/ui-chat-intro.png)
+
+**Answer** — indicators recovered from a PDF and a statement, each tagged with its provenance tier.
+
+![Case answer](docs/screenshots/ui-chat.png)
+
+**Evidence** — original filenames, dual hashes and the hash-chained custody ledger.
+
+![Evidence and custody](docs/screenshots/ui-evidence.png)
+
+**Geospatial** — the same coordinate on Google, OpenStreetMap, Esri, Sentinel and NASA; dated frames when
+live retrieval is enabled.
+
+![Geospatial comparison](docs/screenshots/ui-map.png)
+
+**Report and settings** — provenance-filtered dossier and a write-only credential panel.
+
+![Report](docs/screenshots/ui-report.png)
+![Settings](docs/screenshots/ui-settings.png)
 
 ## Hard laws
 
@@ -135,17 +161,17 @@ per run and are audited with destination and payload hash.
 
 ## Intelligence catalogue
 
-**55 modules · 29 FUNCTIONAL · 21 PARTIAL · 5 LOCKED (HTTP 423)**
+**61 modules · 35 FUNCTIONAL · 21 PARTIAL · 5 LOCKED (HTTP 423)**
 
 | Discipline | IDs | Modules |
 |------------|-----|---------|
-| GEOINT | 01–10 | ChronoFrame, MasonryLock, ShadowCalc, LuminaSky, WindowVector, SocketTrace, ReflectionDeconv, PavementScan, TopoHorizon, FloraLocate |
+| GEOINT | 01–10, 59 | ChronoFrame, MasonryLock, ShadowCalc, LuminaSky, WindowVector, SocketTrace, ReflectionDeconv, PavementScan, TopoHorizon, FloraLocate, **MapWeave** |
 | MASINT | 11–19 | GridHum, VocalPrism, VoiceUnmask, ReverbGeometry, SiliconTrace, SirenChime, **KeystrokeAcoustics (17 · locked)**, DopplerSpeed, BioAcoustix |
-| SOCMINT | 20–29 | GhostSyntax, MultiApp600, **SilentProbe (22 · locked)**, AvatarDecompress, CircadianWheel, SnowflakeTimer, ForumGrafter, HandlePermutator, LanguageTransfer, CrossPlatformNexus |
+| SOCMINT | 20–29, 57, 61 | GhostSyntax, MultiApp600, **SilentProbe (22 · locked)**, AvatarDecompress, CircadianWheel, SnowflakeTimer, ForumGrafter, HandlePermutator, LanguageTransfer, CrossPlatformNexus, **MeshTrace**, **ContactWeave** |
 | FININT | 30–39 | PeelBreaker, OriginGas, BridgeCorrelator, DrainerBytecode, MempoolSentry, **MixerDeanonymizer (35 · locked)**, ExchangeDepositCluster, CryptoInvoiceAudit, NFTSleeperTrace, FiatGatewayCorrelator |
-| CYBINT | 40–48 | ShieldPierce, OnionScraper, BreachedIdentitySearch, **CanaryDeployer (43 · locked)**, SSLChainXray, SSHKeyPivot, **VPNLeaker (46 · locked)**, MalPayloadDetonator, PhishKitCloner |
+| CYBINT | 40–48, 56, 58 | ShieldPierce, OnionScraper, BreachedIdentitySearch, **CanaryDeployer (43 · locked)**, SSLChainXray, SSHKeyPivot, **VPNLeaker (46 · locked)**, MalPayloadDetonator, PhishKitCloner, **SignalGrep**, **DomainLens** |
 | HARDINT | 49–54 | BSSIDTriangulator, CellTowerCoverage, IMSIBurnerAudit, BruceM5Bridge, SDRSpectrumAnalyzer, ExifHexCarver |
-| LEGAL | 55 | VerumSeal — deterministic court-style PDF dossier + `.seal.json` manifest |
+| LEGAL | 55, 60 | VerumSeal — deterministic court-style PDF dossier + `.seal.json` manifest; **DossierParse** — PDF text layer, page count and document metadata |
 
 Full algorithm and epistemic-output notes: [docs/MODULES.md](docs/MODULES.md).
 
@@ -182,7 +208,7 @@ no system GTest is found.
 ## Run
 
 ```bash
-# governance self-check: 55 modules, exact status counts, 423 on all five locks
+# governance self-check: 61 modules, exact status counts, 423 on all five locks
 uiiicrde_cli --self-check-governance
 
 # authenticated API + UI on loopback (prints the per-launch 64-hex token)
@@ -220,7 +246,7 @@ All routes require `X-UIIICRDE-Token` and bind to `127.0.0.1` by default.
 | POST | `/api/v1/cases/{id}/review` | `201`, or `409` when there is no evidence |
 | GET | `/api/v1/cases/{id}/findings` | persisted findings by tier |
 | POST | `/api/v1/cases/{id}/dossier` | VerumSeal PDF + seal manifest |
-| GET | `/api/v1/modules` | 55-module catalogue and status counts |
+| GET | `/api/v1/modules` | 61-module catalogue and status counts |
 | POST | `/api/v1/modules/{id}/run` | `423` for 17/22/35/43/46, `403` for blocked egress |
 | POST | `/api/v1/orchestrator/run` | dual-pass planning + verification report |
 | POST | `/api/v1/sandbox/exec` | allowlisted tool execution inside the case workspace |
@@ -238,11 +264,13 @@ ctest --test-dir build/linux-cli --output-on-failure
 | Suite | Contract |
 |-------|----------|
 | `test_governance_locks` | 423 at registry **and** API for 17/22/35/43/46 even with external-egress and bypass parameters; token required |
-| `test_modules_registry` | exactly 55 ids once, 29 FUNCTIONAL / 21 PARTIAL / 5 LOCKED, category distribution, stable identities |
+| `test_modules_registry` | exactly 61 ids once, 35 FUNCTIONAL / 21 PARTIAL / 5 LOCKED, category distribution, stable identities |
 | `test_storage_custody` | SHA-256 + BLAKE3 published vectors, 128 MiB + 1 byte rejected with 413, review invalidation trigger, hash-chained ledger |
 | `test_sandbox_security` | allowlist enforcement, metacharacter rejection, traversal and absolute-path escape rejection, real `sha256sum` execution |
 | `test_dpapi_vault` | round-trip, no plaintext on disk, names-only listing, tamper detection, 0600 key file on POSIX |
 | `test_orchestrator_isolation` | tag neutralisation, nonce wrapping, injection cannot dispatch locked modules, LLM output is always `MODEL_HYPOTHESIS` |
+| `test_osint` | indicator classification and validators (IBAN mod-97, coordinate bounds), PDF text extraction, overlap dedupe, deterministic provider links |
+| `test_inflate` / `test_pdf_text` | known zlib vector, corrupt-stream and output-cap bounds, PDF text-layer round trip |
 
 ## Repository layout
 
@@ -250,7 +278,7 @@ ctest --test-dir build/linux-cli --output-on-failure
 include/uiiicrde/      core · vault · storage · net · modules · sandbox · orchestrator · legal · api
 src/                   matching implementation units + cli + desktop (Win32/WebView2)
 ui/                    Liquid Glass frontend: tokens/layout/components/views CSS, bridge/store/views/app JS
-tests/                 six GoogleTest suites + shared fixtures
+tests/                 ten GoogleTest suites (44 tests) + shared fixtures
 docs/                  ARCHITECTURE · API · MODULES · BUILD
 scripts/               Windows build, NSIS installer, release packaging
 third_party/sqlite3/   vendored SQLite 3.50.4 amalgamation
@@ -266,10 +294,10 @@ through `local()` only — no CDN request is possible; the CSP forbids remote or
 
 ## Scope and honest status
 
-- **Verified in this repository's Linux build:** 55 modules registered with exact counts, governance locks at
-  both layers, 37/37 GoogleTest tests, dual-hash vectors, 128 MiB guard, review-invalidation trigger,
-  custody chain, sandbox rejections, encrypted vault, orchestrator isolation, CLI self-check, and the loopback
-  API serving the UI.
+- **Verified in this repository's Linux build:** 61 modules registered with exact counts, governance locks at
+  both layers, 44/44 GoogleTest tests, dual-hash vectors, 128 MiB guard, review-invalidation trigger,
+  custody chain, sandbox rejections, encrypted vault, orchestrator isolation, CLI self-check, PDF upload and
+  text extraction on a real case, local indicator sweep, and the loopback API serving the UI.
 - **Not compiled here:** the Win32/WebView2 desktop target and the vcpkg manifest path require MSVC and the
   WebView2 SDK on Windows. The code is complete and guarded; CI builds it on `windows-2022`.
 - **Opt-in network modules** return `403` unless external transmission is explicitly enabled; HTTPS adapters

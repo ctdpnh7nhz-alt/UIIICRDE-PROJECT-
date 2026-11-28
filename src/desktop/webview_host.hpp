@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — Win32 host for the Microsoft Edge WebView2 runtime.
+// UIIICRDE v4.1 — Win32 host for the Microsoft Edge WebView2 runtime.
 #pragma once
 
 #if defined(_WIN32)

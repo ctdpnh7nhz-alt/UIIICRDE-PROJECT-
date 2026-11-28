@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — pure C++ imaging primitives (no OpenCV required): BMP/PGM/PPM
+// UIIICRDE v4.1 — pure C++ imaging primitives (no OpenCV required): BMP/PGM/PPM
 // decoding, JPEG metadata extraction, EXIF GPS, dHash and Hough line analysis.
 #pragma once
 

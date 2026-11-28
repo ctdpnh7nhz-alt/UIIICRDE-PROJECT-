@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — headless CLI (Linux/CAINE parity and Windows diagnostics).
+// UIIICRDE v4.1 — headless CLI (Linux/CAINE parity and Windows diagnostics).
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -26,8 +26,8 @@ using namespace uiiicrde;
 
 void print_usage() {
   std::cout
-      << "UIIICRDE v4.0 - local-first forensic workstation CLI\n\n"
-      << "  --self-check-governance       verify 55 modules, status counts and HTTP 423 locks\n"
+      << "UIIICRDE v4.1 - local-first forensic workstation CLI\n\n"
+      << "  --self-check-governance       verify 61 modules, status counts and HTTP 423 locks\n"
       << "  --list-modules                print the module catalogue as JSON\n"
       << "  --serve [--port N] [--bind A]  start the authenticated loopback API and UI\n"
       << "  --create-case TITLE           create a case and print its id\n"
@@ -55,18 +55,18 @@ int self_check_governance() {
   const auto descriptors = engine.registry.list_all();
   const auto counts = engine.registry.status_counts();
   int failures = 0;
-  if (descriptors.size() != 55) {
-    std::cerr << "FAIL: registry has " << descriptors.size() << " modules, expected 55\n";
+  if (descriptors.size() != 61) {
+    std::cerr << "FAIL: registry has " << descriptors.size() << " modules, expected 61\n";
     ++failures;
   }
-  for (int id = 1; id <= 55; ++id) {
+  for (int id = 1; id <= 61; ++id) {
     if (!engine.registry.has(id)) {
       std::cerr << "FAIL: module " << id << " missing\n";
       ++failures;
     }
   }
-  if (counts.at(ModuleStatus::Functional) != 29) {
-    std::cerr << "FAIL: FUNCTIONAL count " << counts.at(ModuleStatus::Functional) << " != 29\n";
+  if (counts.at(ModuleStatus::Functional) != 35) {
+    std::cerr << "FAIL: FUNCTIONAL count " << counts.at(ModuleStatus::Functional) << " != 35\n";
     ++failures;
   }
   if (counts.at(ModuleStatus::Partial) != 21) {
@@ -91,7 +91,7 @@ int self_check_governance() {
     }
   }
   if (failures == 0) {
-    std::cout << "GOVERNANCE SELF-CHECK PASSED: 55 modules, 29 functional, 21 partial, "
+    std::cout << "GOVERNANCE SELF-CHECK PASSED: 61 modules, 35 functional, 21 partial, "
                  "5 locked at HTTP 423, no bypass honoured.\n";
   }
   return failures == 0 ? 0 : 1;
@@ -139,7 +139,7 @@ int serve(int port, const std::string& bind_address, const std::string& ui_dir,
     std::cerr << "server failed to start: " << error << "\n";
     return 1;
   }
-  std::cout << "UIIICRDE v4.0 API listening on " << server.url() << "\n";
+  std::cout << "UIIICRDE v" << kProductVersion << " API listening on " << server.url() << "\n";
   std::cout << "Token: " << AuthManager::instance().token() << "\n";
   std::cout << "UI: " << server.url() << "/#token=" << AuthManager::instance().token() << "\n";
   std::cout << "Storage: " << paths::storage_root().generic_string() << "\n";

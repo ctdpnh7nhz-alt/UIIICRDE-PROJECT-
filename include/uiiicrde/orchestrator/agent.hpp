@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — autonomous investigator agent.
+// UIIICRDE v4.1 — autonomous investigator agent.
 //
 // The model plans, selects tools, reads results and iterates. Every tool call is
 // governed: locked modules are unreachable, external access requires explicit

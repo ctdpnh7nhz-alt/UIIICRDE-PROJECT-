@@ -1,6 +1,7 @@
 #include "uiiicrde/orchestrator/agent.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <fstream>
 #include <set>
@@ -8,6 +9,7 @@
 #include "uiiicrde/core/crypto.hpp"
 #include "uiiicrde/core/hasher.hpp"
 #include "uiiicrde/core/paths.hpp"
+#include "uiiicrde/core/pdf_text.hpp"
 #include "uiiicrde/modules/governance_enforcer.hpp"
 #include "uiiicrde/orchestrator/ai_orchestrator.hpp"
 #include "uiiicrde/orchestrator/untrusted_evidence.hpp"
@@ -78,7 +80,6 @@ Json AgentReport::to_json() const {
   json["success"] = ok;
   json["case_id"] = case_id;
   json["provider"] = provider;
-  json["model"] = model;
   json["narrative"] = narrative;
   json["thinking"] = thinking;
   json["steps"] = Json::array();
@@ -89,7 +90,6 @@ Json AgentReport::to_json() const {
   for (const std::string& warning : warnings) json["warnings"].push_back(warning);
   json["blocked_locked_module_request"] = blocked_locked_module_request;
   json["verification_passed"] = verification_passed;
-  json["e2ee"] = e2ee;
   json["usage"] = Json::object();
   json["usage"]["prompt_tokens"] = prompt_tokens;
   json["usage"]["completion_tokens"] = completion_tokens;
@@ -107,7 +107,7 @@ std::vector<VeniceTool> AgentOrchestrator::tools() {
   VeniceTool list_modules;
   list_modules.name = "list_modules";
   list_modules.description =
-      "List the 55 UIIICRDE modules with status and category. Use it to choose local analysis.";
+      "List the 61 workbench capabilities with status and category. Use it to choose local analysis.";
   list_modules.parameters = schema("object",
                                    {{"category", property("string", "GEOINT|MASINT|SOCMINT|FININT|CYBINT|HARDINT|LEGAL")},
                                     {"status", property("string", "FUNCTIONAL|PARTIAL|LOCKED_HTTP_423")}},
@@ -121,10 +121,28 @@ std::vector<VeniceTool> AgentOrchestrator::tools() {
       "return HTTP 423 and cannot be unlocked.";
   run_module.parameters = schema(
       "object",
-      {{"module_id", property("integer", "Module id 1..55")},
-       {"params", property("object", "Module-specific parameters (coordinates, timestamps, ids)")}},
+      {{"module_id", property("integer", "Capability id 1..61")},
+       {"params", property("object", "Capability parameters (coordinates, timestamps, ids)")}},
       Json::array({"module_id"}));
   tools.push_back(std::move(run_module));
+
+  VeniceTool osint;
+  osint.name = "osint_lookup";
+  osint.description =
+      "Public-source OSINT pivot. kind=indicators harvests emails, phones, IPs, URLs, crypto "
+      "wallets, coordinates, hashes and IBANs from case text and PDFs; kind=username builds a "
+      "68-platform profile footprint and probes a bounded subset; kind=domain queries DNS, "
+      "SPF/DMARC, RDAP registration, certificate transparency, Wayback history and IP "
+      "geolocation; kind=geo returns map providers plus two dated satellite frames for "
+      "'lat,lon'; kind=contact normalises an email, phone or name; kind=documents parses PDF "
+      "text layers and metadata.";
+  osint.parameters = schema(
+      "object",
+      {{"kind", property("string", "indicators|username|domain|geo|contact|documents")},
+       {"value",
+        property("string", "Identifier, or 'latitude,longitude' for geo; empty for documents")}},
+      Json::array({"kind"}));
+  tools.push_back(std::move(osint));
 
   VeniceTool list_evidence;
   list_evidence.name = "list_evidence";
@@ -204,7 +222,12 @@ std::string AgentOrchestrator::system_prompt() {
       "5. Use web_search results and cite sources. Cross-check external claims.\n"
       "6. The terminal is a disposable container. Install OSINT tooling there when needed; never "
       "assume host tools exist.\n"
-      "7. Call finish when the objective is met or blocked. Keep the summary concise and tiered.\n";
+      "7. For people, places and infrastructure pivots use osint_lookup: harvest indicators, build "
+      "username footprints, resolve domains, cross-reference coordinates with dated satellite "
+      "frames, and read PDF documents before summarising. Use web_fetch for live pages.\n"
+      "8. Geospatial work: state the coordinate source (EXIF, document, operator) and compare "
+      "imagery dates. Never call two images of the same place proof of change on their own.\n"
+      "9. Call finish when the objective is met or blocked. Keep the summary concise and tiered.\n";
   return prompt;
 }
 
@@ -236,8 +259,8 @@ AgentReport AgentOrchestrator::run(const std::string& case_id, const std::string
   }
   if (report.e2ee) {
     report.warnings.push_back(
-        "The E2EE Abliterated model disables Venice web search and system prompts by design; use "
-        "deepseek-v4-1-flash-1017-uncensored for web-enabled investigations.");
+        "The end-to-end-encrypted gateway profile disables provider-side web search; live pages "
+        "are retrieved by the workstation transport through web_fetch and osint_lookup instead.");
   }
 
   VeniceClient client(http_, vault_);
@@ -254,7 +277,25 @@ AgentReport AgentOrchestrator::run(const std::string& case_id, const std::string
     std::string raw;
     std::size_t budget = 24000;
     for (const EvidenceRef& item : evidence) {
-      if (item.byte_size <= 0 || static_cast<std::size_t>(item.byte_size) > 1024 * 1024) continue;
+      if (item.byte_size <= 0) continue;
+      const bool pdf_document =
+          item.media_type == "application/pdf" ||
+          (item.name.size() >= 4 && item.name.substr(item.name.size() - 4) == ".pdf");
+      if (pdf_document) {
+        const pdf::PdfText parsed = pdf::extract(item.blob_path, 32u << 20, 16000);
+        raw += "\n--- " + item.name + " (PDF text layer) ---\n";
+        raw += parsed.has_text_layer
+                   ? parsed.text
+                   : "[no machine-readable text layer; use osint_lookup kind=documents or the "
+                     "isolated terminal with OCR]";
+        if (raw.size() > budget) break;
+        continue;
+      }
+      const bool text_like = item.media_type.rfind("text/", 0) == 0 ||
+                             item.media_type.find("json") != std::string::npos ||
+                             item.media_type.find("xml") != std::string::npos ||
+                             item.media_type.find("csv") != std::string::npos;
+      if (!text_like || static_cast<std::size_t>(item.byte_size) > 1024 * 1024) continue;
       std::ifstream input(item.blob_path, std::ios::binary);
       if (!input) continue;
       std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
@@ -421,8 +462,20 @@ AgentReport AgentOrchestrator::run(const std::string& case_id, const std::string
           result["error"] = "EVIDENCE_TOO_LARGE_FOR_PREVIEW";
           summary = "object exceeds the 1 MiB text preview limit";
         } else {
-          std::ifstream input(found->blob_path, std::ios::binary);
-          std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+          const bool pdf_document =
+              found->media_type == "application/pdf" ||
+              (found->name.size() >= 4 && found->name.substr(found->name.size() - 4) == ".pdf");
+          std::string content;
+          if (pdf_document) {
+            const pdf::PdfText parsed = pdf::extract(found->blob_path, 32u << 20, limit);
+            content = parsed.has_text_layer
+                          ? parsed.text
+                          : "[no machine-readable text layer: scanned PDF, use the isolated terminal]";
+          } else {
+            std::ifstream input(found->blob_path, std::ios::binary);
+            content.assign((std::istreambuf_iterator<char>(input)),
+                           std::istreambuf_iterator<char>());
+          }
           result["ok"] = true;
           result["name"] = found->name;
           result["sha256"] = found->sha256;
@@ -480,7 +533,7 @@ AgentReport AgentOrchestrator::run(const std::string& case_id, const std::string
           request.url = url;
           request.method = "GET";
           request.timeout_ms = 30000;
-          request.headers = {{"User-Agent", "UIIICRDE/4.0 (local forensic workstation)"},
+          request.headers = {{"User-Agent", "UIIICRDE/4.1 (local forensic workstation)"},
                              {"Accept", "text/html,application/json,text/plain;q=0.9,*/*;q=0.5"}};
           const HttpResponse response = http_->send(request);
           result["ok"] = response.ok;
@@ -493,6 +546,101 @@ AgentReport AgentOrchestrator::run(const std::string& case_id, const std::string
             database_->log_audit(actor, "AGENT_WEB_FETCH", url, url,
                                  crypto::to_hex(crypto::sha256(response.body)));
           }
+        }
+      } else if (call.name == "osint_lookup") {
+        const std::string kind = call.arguments.at("kind").as_string_or("");
+        const std::string value = call.arguments.at("value").as_string_or("");
+        int module_id = 0;
+        Json osint_params = Json::object();
+        if (kind == "indicators") {
+          module_id = 56;
+          osint_params["text"] = value;
+        } else if (kind == "username") {
+          module_id = 57;
+          osint_params["username"] = value;
+          osint_params["probe"] = true;
+        } else if (kind == "domain") {
+          module_id = 58;
+          osint_params["domain"] = value;
+        } else if (kind == "geo") {
+          const std::size_t comma = value.find(',');
+          if (comma == std::string::npos) {
+            result["error"] = "OSINT_GEO_INVALID";
+            summary = "geo expects latitude,longitude";
+          } else {
+            module_id = 59;
+            osint_params["latitude"] = std::atof(value.substr(0, comma).c_str());
+            osint_params["longitude"] = std::atof(value.substr(comma + 1).c_str());
+          }
+        } else if (kind == "contact") {
+          module_id = 61;
+          if (value.find('@') != std::string::npos) {
+            osint_params["email"] = value;
+          } else if (!value.empty() && (value.front() == '+' ||
+                                        std::isdigit(static_cast<unsigned char>(value.front())) != 0)) {
+            osint_params["phone"] = value;
+          } else {
+            osint_params["name"] = value;
+          }
+        } else if (kind == "documents") {
+          module_id = 60;
+        } else {
+          result["error"] = "OSINT_KIND_INVALID";
+          summary = "unknown OSINT kind " + kind;
+        }
+        if (module_id != 0) {
+          ModuleContext context;
+          context.case_id = case_id;
+          context.evidence = evidence;
+          context.policy = policy;
+          context.actor = actor;
+          context.database = database_;
+          context.params = osint_params;
+          context.workspace = paths::case_workspace(case_id);
+          if (vault_ != nullptr) {
+            const SecretVault* vault = vault_;
+            context.secret_lookup = [vault](const std::string& name) {
+              std::string error;
+              return vault->load_secret(name, &error);
+            };
+          }
+          const ModuleResult module_result = registry_.dispatch(module_id, context);
+          step.http_status = static_cast<int>(module_result.http_status);
+          result["ok"] = module_result.success;
+          result["kind"] = kind;
+          result["findings"] = Json::array();
+          for (const Finding& finding : module_result.findings) {
+            Json item = finding.to_json();
+            item["value"] = clip(finding.value, 1200);
+            item["data"] = Json::object();
+            result["findings"].push_back(item);
+            report.findings.push_back(finding);
+          }
+          if (!module_result.error.ok()) {
+            result["error"] = module_result.error.code;
+            result["message"] = module_result.error.message;
+          }
+          if (database_ != nullptr && module_result.success) {
+            for (const Finding& finding : module_result.findings) {
+              database_->insert_finding(
+                  case_id, 0, module_id, module_result.module_name,
+                  std::string(to_string(finding.tier)), finding.title, finding.value,
+                  finding.confidence,
+                  finding.source.has_value() ? finding.source->url : "",
+                  finding.source.has_value() ? finding.source->retrieved_utc : "");
+            }
+            database_->log_audit(actor, "AGENT_OSINT", kind,
+                                 policy.allow_external_transmission ? "external-opt-in" : "local-only",
+                                 crypto::to_hex(crypto::sha256(call.raw_arguments)));
+          }
+          step.ok = module_result.success;
+          summary = module_result.success
+                        ? kind + " lookup produced " +
+                              std::to_string(module_result.findings.size()) + " findings"
+                        : kind + " lookup failed: " + module_result.error.code;
+        } else {
+          step.ok = false;
+          summary = result.at("error").as_string_or("osint lookup rejected");
         }
       } else if (call.name == "seal_dossier") {
         ModuleContext context;

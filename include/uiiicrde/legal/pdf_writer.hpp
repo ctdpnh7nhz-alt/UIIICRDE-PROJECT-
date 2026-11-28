@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — deterministic court-style PDF writer (no external PDF library).
+// UIIICRDE v4.1 — deterministic court-style PDF writer (no external PDF library).
 #pragma once
 
 #include <cstddef>
@@ -11,7 +11,7 @@ class PdfWriter {
  public:
   struct Options {
     std::string title;
-    std::string author = "UIIICRDE v4.0";
+    std::string author = "UIIICRDE v4.1";
     std::string subject = "Forensic dossier";
     std::string creator = "UIIICRDE / VerumSeal";
     int page_width = 595;   // A4 at 72 dpi

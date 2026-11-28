@@ -13,14 +13,14 @@ namespace uiiicrde {
 namespace {
 
 const std::map<std::string, std::size_t> kExpectedDisciplines = {
-    {"GEOINT", 10}, {"MASINT", 9}, {"SOCMINT", 10}, {"FININT", 10},
-    {"CYBINT", 9},  {"HARDINT", 6}, {"LEGAL", 1}};
+    {"GEOINT", 11}, {"MASINT", 9}, {"SOCMINT", 12}, {"FININT", 10},
+    {"CYBINT", 11}, {"HARDINT", 6}, {"LEGAL", 2}};
 
-TEST(ModulesRegistry, RegistersExactlyFiftyFiveModulesOnce) {
+TEST(ModulesRegistry, RegistersExactlySixtyOneModulesOnce) {
   const ModuleRegistry registry = ModuleRegistry::create_default();
-  EXPECT_EQ(registry.size(), 55u);
+  EXPECT_EQ(registry.size(), 61u);
   const auto descriptors = registry.list_all();
-  ASSERT_EQ(descriptors.size(), 55u);
+  ASSERT_EQ(descriptors.size(), 61u);
 
   std::set<int> ids;
   std::set<std::string> names;
@@ -31,9 +31,9 @@ TEST(ModulesRegistry, RegistersExactlyFiftyFiveModulesOnce) {
     EXPECT_FALSE(descriptor.summary.empty());
     EXPECT_FALSE(descriptor.algorithm.empty());
     EXPECT_GE(descriptor.id, 1);
-    EXPECT_LE(descriptor.id, 55);
+    EXPECT_LE(descriptor.id, 61);
   }
-  for (int id = 1; id <= 55; ++id) {
+  for (int id = 1; id <= 61; ++id) {
     EXPECT_TRUE(ids.count(id) == 1) << "missing module " << id;
     EXPECT_TRUE(registry.has(id)) << "registry lookup failed for " << id;
   }
@@ -43,12 +43,12 @@ TEST(ModulesRegistry, StatusCountsMatchTheSpecification) {
   const ModuleRegistry registry = ModuleRegistry::create_default();
   const auto counts = registry.status_counts();
   ASSERT_EQ(counts.size(), 3u);
-  EXPECT_EQ(counts.at(ModuleStatus::Functional), 29u);
+  EXPECT_EQ(counts.at(ModuleStatus::Functional), 35u);
   EXPECT_EQ(counts.at(ModuleStatus::Partial), 21u);
   EXPECT_EQ(counts.at(ModuleStatus::LockedHttp423), 5u);
   EXPECT_EQ(counts.at(ModuleStatus::Functional) + counts.at(ModuleStatus::Partial) +
                 counts.at(ModuleStatus::LockedHttp423),
-            55u);
+            61u);
 }
 
 TEST(ModulesRegistry, CategoryDistributionMatchesTheCatalogue) {
@@ -64,7 +64,23 @@ TEST(ModulesRegistry, CategoryDistributionMatchesTheCatalogue) {
       EXPECT_EQ(descriptor.category, *category);
     }
   }
-  EXPECT_EQ(total, 55u);
+  EXPECT_EQ(total, 61u);
+}
+
+TEST(ModulesRegistry, OsintExpansionModulesAreRegistered) {
+  const ModuleRegistry registry = ModuleRegistry::create_default();
+  const std::map<int, std::string> expected = {
+      {56, "SignalGrep"},  {57, "MeshTrace"},    {58, "DomainLens"},
+      {59, "MapWeave"},    {60, "DossierParse"}, {61, "ContactWeave"}};
+  for (const auto& [id, name] : expected) {
+    const IIntelModule* module = registry.find(id);
+    ASSERT_NE(module, nullptr) << "module " << id;
+    EXPECT_EQ(std::string(module->name()), name);
+    EXPECT_NE(module->status(), ModuleStatus::LockedHttp423);
+  }
+  EXPECT_EQ(registry.find(59)->category(), ModuleCategory::Geoint);
+  EXPECT_EQ(registry.find(60)->category(), ModuleCategory::Legal);
+  EXPECT_EQ(registry.find(57)->category(), ModuleCategory::Socmint);
 }
 
 TEST(ModulesRegistry, LockedFlagsAgreeWithTheGovernanceEnforcer) {

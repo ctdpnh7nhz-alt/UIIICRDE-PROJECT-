@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — WebView2 IPC bridge. Messages carry the same JSON contract as
+// UIIICRDE v4.1 — WebView2 IPC bridge. Messages carry the same JSON contract as
 // the loopback API; the router is invoked in-process with the per-launch token.
 #pragma once
 

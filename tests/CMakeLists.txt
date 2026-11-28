@@ -17,6 +17,7 @@ set(UIIICRDE_TEST_SOURCES
   test_storage_custody.cpp
   test_sandbox_security.cpp
   test_dpapi_vault.cpp
+  test_osint.cpp
   test_orchestrator_isolation.cpp)
 
 add_executable(uiiicrde_tests ${UIIICRDE_TEST_SOURCES} test_main.cpp)

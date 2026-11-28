@@ -52,5 +52,6 @@ Adversaries considered:
 
 | Version | Security support |
 |---------|------------------|
+| 4.1.x | supported |
 | 4.0.x | supported |
 | < 4.0 | not supported |

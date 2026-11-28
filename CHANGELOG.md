@@ -3,7 +3,42 @@
 All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
 versioning for the engine and dossier schema (`verumseal/1`).
 
-## [4.0.0] — 2026-11-28 — OBSIDIAN
+## [4.1.0] — 2026-11-28 — OBSIDIAN
+
+### Added
+
+- Six working OSINT modules, bringing the catalogue to 61 (35 FUNCTIONAL / 21 PARTIAL / 5 LOCKED):
+  **SignalGrep** (56, indicators), **MeshTrace** (57, username footprint), **DomainLens** (58, DNS/RDAP/CT),
+  **MapWeave** (59, dated satellite comparison), **DossierParse** (60, PDF text and metadata) and
+  **ContactWeave** (61, email/phone pivots). Network access stays behind `allow_external_transmission`.
+- In-tree DEFLATE (zlib) decoder and PDF text-layer extractor: uploaded PDFs are read locally, with page
+  count, Info dictionary and honest reporting for scanned documents.
+- `POST /api/v1/cases/{id}/sweep` for a local two-module pass that works without any gateway credential.
+- `osint_lookup` agent tool and PDF text injected into evidence context.
+- Geospatial view with ten provider deep links (Google Maps satellite/street, Google Earth historical,
+  OpenStreetMap, Esri, Bing, Yandex, Sentinel Hub, NASA Worldview, Copernicus) and two dated frames with
+  SHA-256 binding when live retrieval is enabled.
+- Write-only credential settings: `GET /api/v1/settings/gateway` exposes only `configured`, plus
+  `PUT`/`DELETE` and an explicit `POST /settings/gateway/test`. No key or provider model name reaches the UI.
+- Chat-first interface rewritten around five views: workspace, evidence, geospatial, report and settings.
+  The module matrix, model selector and raw JSON panels are gone.
+
+### Changed
+
+- Binary evidence upload now preserves the analyst-facing filename and content type; magic detection wins
+  over generic browser headers, so PDFs and images are classified correctly.
+- Findings are deduplicated at the ledger boundary; repeated sweeps no longer clone rows.
+- Indicator values are de-duplicated, and overlapping base58 scans no longer emit a Bitcoin address twice.
+- README, MODULES, API, BUILD, GOVERNANCE and release tooling moved to 4.1.0 / 61 modules / 44 tests.
+
+### Fixed
+
+- Staged binary uploads no longer stored a random staging name as `original_name`, which previously hid text
+  evidence from the analyser.
+- Tier pills no longer stretch across finding and evidence rows; custody events show actor, UTC time and
+  detail; timestamps are rendered in UTC.
+
+## [4.1.0] — 2026-11-28 — OBSIDIAN
 
 ### Added
 

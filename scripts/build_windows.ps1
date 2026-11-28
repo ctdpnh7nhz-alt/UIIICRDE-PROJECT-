@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-  Builds UIIICRDE v4.0 on Windows with MSVC 2022, Ninja and vcpkg.
+  Builds UIIICRDE v4.1 on Windows with MSVC 2022, Ninja and vcpkg.
 .DESCRIPTION
   Validates the toolchain, configures the windows-release preset, builds, runs the six
   GoogleTest suites and the CLI governance self-check, then reports artefact paths.
@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $repoRoot
 try {
-  Write-Host "== UIIICRDE v4.0 Windows build ==" -ForegroundColor Cyan
+  Write-Host "== UIIICRDE v4.1 Windows build ==" -ForegroundColor Cyan
 
   foreach ($tool in @("cmake", "ninja")) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {

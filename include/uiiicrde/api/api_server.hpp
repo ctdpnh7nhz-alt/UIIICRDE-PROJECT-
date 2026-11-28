@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — authenticated loopback HTTP/1.1 server. Defaults to 127.0.0.1.
+// UIIICRDE v4.1 — authenticated loopback HTTP/1.1 server. Defaults to 127.0.0.1.
 #pragma once
 
 #include <atomic>

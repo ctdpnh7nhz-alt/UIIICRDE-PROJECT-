@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — hard governance gatekeeper. Modules 17, 22, 35, 43 and 46 are
+// UIIICRDE v4.1 — hard governance gatekeeper. Modules 17, 22, 35, 43 and 46 are
 // compiled as LOCKED_HTTP_423 and can never be dispatched by flags or payloads.
 #pragma once
 

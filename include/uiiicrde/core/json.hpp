@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — dependency-free JSON value used by the IPC bridge, REST API,
+// UIIICRDE v4.1 — dependency-free JSON value used by the IPC bridge, REST API,
 // orchestrator payloads and module findings.
 #pragma once
 

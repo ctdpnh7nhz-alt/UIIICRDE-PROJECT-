@@ -60,14 +60,14 @@ ctest --test-dir build/linux-cli --output-on-failure
 ./build/linux-cli/uiiicrde_cli --self-check-governance
 ```
 
-The desktop target is Windows-only; everything else is identical, including all 55 modules, the storage
+The desktop target is Windows-only; everything else is identical, including all 61 modules, the storage
 schema, the vault (ChaCha20 + HMAC instead of DPAPI), the sandbox and the API.
 
 ## Build options
 
 | Option | Default | Effect |
 |--------|---------|--------|
-| `UIIICRDE_BUILD_TESTS` | `ON` | Build the six GoogleTest suites |
+| `UIIICRDE_BUILD_TESTS` | `ON` | Build the ten GoogleTest suites |
 | `UIIICRDE_BUILD_CLI` | `ON` | Build `uiiicrde_cli` |
 | `UIIICRDE_BUILD_DESKTOP` | `ON` (Windows) | Build `UIIICRDE_v4.exe` |
 | `UIIICRDE_USE_SYSTEM_SQLITE` | `OFF` | Link a system/vcpkg SQLite instead of the amalgamation |
@@ -92,7 +92,7 @@ Both workflows fail on compiler warnings, test failures and a missing HTTP 423 l
 ## Packaging
 
 ```bash
-./scripts/package_release.sh          # builds, tests, writes dist/UIIICRDE-v4.0.0-source.zip + SHA256SUMS.txt
+./scripts/package_release.sh          # builds, tests, writes dist/UIIICRDE-v4.1.0-source.zip + SHA256SUMS.txt
 ```
 
 The source archive excludes build output, VCS metadata, local storage and secrets. `SHA256SUMS.txt` covers

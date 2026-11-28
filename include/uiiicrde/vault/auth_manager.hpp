@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — per-launch bearer tokens for the loopback API and IPC bridge.
+// UIIICRDE v4.1 — per-launch bearer tokens for the loopback API and IPC bridge.
 #pragma once
 
 #include <mutex>

@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — encrypted-at-rest secret vault.
+// UIIICRDE v4.1 — encrypted-at-rest secret vault.
 //
 // Windows: every secret (and the vault master key itself) is sealed with
 // CryptProtectData (DPAPI, current user scope, CRYPTPROTECT_UI_FORBIDDEN and an

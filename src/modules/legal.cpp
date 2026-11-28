@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — LEGAL module 55: VerumSeal court-style dossier export.
+// UIIICRDE v4.1 — LEGAL module 55: VerumSeal court-style dossier export.
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -59,7 +59,7 @@ class VerumSeal final : public ModuleBase {
     options.subject = "Forensic dossier for case " + case_id;
     legal::PdfWriter pdf(std::move(options));
 
-    pdf.heading("UIIICRDE v4.0 - VERUMSEAL FORENSIC DOSSIER");
+    pdf.heading("UIIICRDE v4.1 - VERUMSEAL FORENSIC DOSSIER");
     pdf.paragraph("Unidad Internacional de Inteligencia, Investigacion, Coordinacion, Respuesta y "
                   "Defensa Estrategica - Obsidian Labs. Local-first, white-hat forensic record.");
     pdf.rule();

@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — untrusted-evidence isolation for every LLM prompt.
+// UIIICRDE v4.1 — untrusted-evidence isolation for every LLM prompt.
 #pragma once
 
 #include <cstddef>

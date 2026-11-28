@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — HTTP transport abstraction.
+// UIIICRDE v4.1 — HTTP transport abstraction.
 //
 // Every outbound request is mediated by ExecutionPolicy::allow_external_transmission
 // and recorded in audit_log by the calling module. The portable build speaks

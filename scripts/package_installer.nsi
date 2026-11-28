@@ -1,12 +1,12 @@
-; UIIICRDE v4.0 — NSIS installer
-; Build: makensis /DVERSION=4.0.0 /DSOURCE=build\windows-release scripts\package_installer.nsi
+; UIIICRDE v4.1 — NSIS installer
+; Build: makensis /DVERSION=4.1.0 /DSOURCE=build\windows-release scripts\package_installer.nsi
 
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 
 !ifndef VERSION
-  !define VERSION "4.0.0"
+  !define VERSION "4.1.0"
 !endif
 !ifndef SOURCE
   !define SOURCE "build\windows-release"

@@ -61,12 +61,12 @@ jobs:
         if: matrix.compiler == 'GCC 13'
         run: |
           mkdir -p dist
-          git archive --format=zip --prefix=UIIICRDE-v4.0.0/ -o dist/UIIICRDE-v4.0.0-source.zip HEAD
+          git archive --format=zip --prefix=UIIICRDE-v4.1.0/ -o dist/UIIICRDE-v4.1.0-source.zip HEAD
 
       - name: Upload source archive
         if: matrix.compiler == 'GCC 13'
         uses: actions/upload-artifact@v4
         with:
-          name: UIIICRDE-v4.0.0-source
-          path: dist/UIIICRDE-v4.0.0-source.zip
+          name: UIIICRDE-v4.1.0-source
+          path: dist/UIIICRDE-v4.1.0-source.zip
           retention-days: 14

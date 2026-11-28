@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — bounded child-process execution with captured output.
+// UIIICRDE v4.1 — bounded child-process execution with captured output.
 #pragma once
 
 #include <cstdint>

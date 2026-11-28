@@ -1,6 +1,6 @@
 # Governance charter
 
-UIIICRDE v4.0 exists to protect civilians and accelerate lawful investigations. The five invariants below
+UIIICRDE v4.1 exists to protect civilians and accelerate lawful investigations. The five invariants below
 are architectural commitments: they are implemented in C++, enforced at every entry point, and covered by
 tests. Changing them is not a configuration change; it is a fork that may not use the UIIICRDE name.
 

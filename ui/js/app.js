@@ -1,4 +1,4 @@
-/* UIIICRDE v4.0 — application shell: auth, routing, shortcuts, palette, modals. */
+/* UIIICRDE v4.1 — application shell. */
 (function (global) {
   "use strict";
 
@@ -6,94 +6,96 @@
   const Store = global.UIIICRDE.Store;
   const Views = global.UIIICRDE.Views;
   const esc = global.UIIICRDE.escapeHtml;
+  const formatBytes = global.UIIICRDE.formatBytes;
+  const messageHtml = global.UIIICRDE.messageHtml;
 
-  const VIEWS = ["intake", "modules", "custody", "sandbox", "vault"];
+  const VIEWS = ["workspace", "evidence", "map", "report", "settings"];
   const VIEW_TITLES = {
-    intake: "Intake command center",
-    modules: "55-module intelligence matrix",
-    custody: "Custody & evidence inspector",
-    sandbox: "Case-scoped sandbox terminal",
-    vault: "Vault, models & governance"
+    workspace: "Workspace",
+    evidence: "Evidence",
+    map: "Geospatial",
+    report: "Report",
+    settings: "Settings"
   };
 
+  let messageSequence = 0;
+
+  function nextMessageId() {
+    messageSequence += 1;
+    return "m" + Date.now().toString(36) + messageSequence.toString(36);
+  }
+
   const App = {
-    view: "intake",
+    view: "workspace",
+    pendingFiles: [],
     paletteItems: [],
     paletteIndex: 0,
+    busy: false,
 
-    async boot() {
+    boot() {
       Store.initialize();
       const unlocked = Bridge.initialize();
       this.bindChrome();
+      const boot = document.getElementById("boot");
+      if (boot) boot.hidden = true;
       if (!unlocked) {
         this.showAuthGate();
         return;
       }
+      this.showShell();
+      this.start();
+    },
+
+    showShell() {
       const gate = document.getElementById("auth-gate");
       const shell = document.getElementById("shell");
       if (gate) gate.hidden = true;
       if (shell) shell.hidden = false;
-      await this.start();
-      this.renderDefaultInspector();
-    },
-
-    renderDefaultInspector() {
-      const record = Store.state.activeCase;
-      if (!record || !document.getElementById("inspector-body")) return;
-      const evidence = Store.state.evidence.length;
-      document.getElementById("inspector-title").textContent = "Case posture";
-      document.getElementById("inspector-body").innerHTML =
-        '<dl class="kv"><dt>Case</dt><dd>' + esc(record.title) + "</dd>" +
-        "<dt>Status</dt><dd>" + esc(record.status) + "</dd>" +
-        "<dt>Classification</dt><dd>" + esc(record.classification) + "</dd>" +
-        "<dt>Evidence</dt><dd>" + evidence + " items</dd>" +
-        "<dt>Custody</dt><dd>" + (Store.state.chainValid ? "chain valid" : "not checked") + "</dd>" +
-        "<dt>Review</dt><dd>" + (Store.state.hasValidReview ? "signed off" : "action required") + "</dd></dl>" +
-        '<div class="divider"></div><p class="hint">Select evidence, a module or a finding to inspect its provenance. ' +
-        "Ctrl+K searches cases, modules and evidence.</p>";
     },
 
     showAuthGate() {
       const gate = document.getElementById("auth-gate");
       const shell = document.getElementById("shell");
-      gate.hidden = false;
-      shell.hidden = true;
+      if (gate) gate.hidden = false;
+      if (shell) shell.hidden = true;
       const form = document.getElementById("auth-form");
       const input = document.getElementById("auth-token");
       const error = document.getElementById("auth-error");
+      if (!form || !input) return;
       input.focus();
-      form.addEventListener("submit", async (event) => {
+      form.onsubmit = async (event) => {
         event.preventDefault();
         error.textContent = "";
         const token = input.value.trim();
         if (!/^[0-9a-fA-F]{64}$/.test(token)) {
-          error.textContent = "Token must be 64 hexadecimal characters.";
+          error.textContent = "The token is 64 hexadecimal characters.";
           return;
         }
         Bridge.setToken(token);
         try {
           await Bridge.health();
-          gate.hidden = true;
-          shell.hidden = false;
+          this.showShell();
           await this.start();
         } catch (failure) {
           Bridge.clearToken();
           error.textContent = failure.status === 401
-            ? "Token rejected by the engine. Copy the token printed by the CLI."
-            : (failure.message || "Engine unreachable.");
+            ? "The engine rejected this token. Copy the token printed by the CLI."
+            : (failure.message || "The engine is unreachable.");
         }
-      });
+      };
     },
 
     async start() {
       try {
         await Store.loadHealth();
-        await Promise.all([Store.loadCases(), Store.loadModules(), Store.loadSecrets().catch(() => [])]);
-        if (Store.state.activeCaseId) await Store.loadCaseDetail(Store.state.activeCaseId);
-        this.renderCaseSelect();
-        this.renderCurrentView();
-        this.renderRailStatus();
-        if (!Store.state.cases.length) this.newCaseModal();
+        await Store.loadCases();
+        await Store.loadGateway().catch(() => ({}));
+        if (Store.state.activeCaseId) {
+          Store.loadThread(Store.state.activeCaseId);
+          await Store.loadCaseDetail(Store.state.activeCaseId);
+        }
+        this.renderChrome();
+        this.setView(this.view);
       } catch (failure) {
         this.toast(failure.message || "Startup failed", "error");
         if (failure.status === 401) {
@@ -104,35 +106,52 @@
     },
 
     bindChrome() {
-      document.getElementById("rail-nav").addEventListener("click", (event) => {
+      document.getElementById("rail-nav")?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-view]");
         if (button) this.setView(button.dataset.view);
       });
-      document.getElementById("case-select").addEventListener("change", (event) => {
-        this.selectCase(event.target.value);
+      document.querySelectorAll(".rail-btn").forEach((button) => {
+        button.addEventListener("click", () => this.setView(button.dataset.view));
       });
-      document.getElementById("case-new").addEventListener("click", () => this.newCaseModal());
-      document.getElementById("palette-open").addEventListener("click", () => this.openPalette());
-      document.getElementById("inspector-close").addEventListener("click", () => {
-        const shell = document.getElementById("shell");
-        shell.classList.toggle("inspector-collapsed");
-        shell.classList.remove("inspector-open");
+      document.getElementById("case-chip")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.toggleCaseMenu();
+      });
+      document.getElementById("case-menu-close")?.addEventListener("click", () => this.closeCaseMenu());
+      document.getElementById("case-menu-new")?.addEventListener("click", () => {
+        this.closeCaseMenu();
+        this.newCaseModal();
+      });
+      document.getElementById("new-case")?.addEventListener("click", () => this.newCaseModal());
+      document.getElementById("palette-open")?.addEventListener("click", () => this.openPalette());
+      document.getElementById("mode-pill")?.addEventListener("click", () => this.setView("settings"));
+      document.getElementById("file-input")?.addEventListener("change", (event) => {
+        this.queueFiles(Array.from(event.target.files || []));
+        event.target.value = "";
       });
 
       const palette = document.getElementById("palette");
-      palette.addEventListener("click", (event) => {
+      palette?.addEventListener("click", (event) => {
         if (event.target === palette) this.closePalette();
       });
       const paletteInput = document.getElementById("palette-input");
-      paletteInput.addEventListener("input", () => this.renderPaletteResults(paletteInput.value));
-      paletteInput.addEventListener("keydown", (event) => {
+      paletteInput?.addEventListener("input", () => this.renderPalette(paletteInput.value));
+      paletteInput?.addEventListener("keydown", (event) => {
         if (event.key === "ArrowDown") { event.preventDefault(); this.movePalette(1); }
         if (event.key === "ArrowUp") { event.preventDefault(); this.movePalette(-1); }
         if (event.key === "Enter") { event.preventDefault(); this.activatePalette(); }
       });
 
-      document.getElementById("modal").addEventListener("click", (event) => {
+      document.getElementById("modal")?.addEventListener("click", (event) => {
         if (event.target.id === "modal") this.closeModal();
+      });
+
+      document.addEventListener("click", (event) => {
+        const menu = document.getElementById("case-menu");
+        if (menu && !menu.hidden && !event.target.closest("#case-menu") &&
+            !event.target.closest("#case-chip")) {
+          this.closeCaseMenu();
+        }
       });
 
       document.addEventListener("keydown", (event) => {
@@ -150,109 +169,552 @@
         if (event.key === "Escape") {
           this.closePalette();
           this.closeModal();
+          this.closeCaseMenu();
         }
       });
-    },
-
-    renderRailStatus() {
-      const health = Store.state.health;
-      document.getElementById("rail-engine").textContent = health ? "engine online" : "engine offline";
-      document.getElementById("rail-engine-dot").className = "dot " + (health ? "dot-ok" : "dot-danger");
-      const net = document.getElementById("rail-net");
-      const dot = document.getElementById("rail-net-dot");
-      net.textContent = Store.state.allowExternal ? "EGRESS ARMED" : "LOCAL ONLY";
-      dot.className = "dot " + (Store.state.allowExternal ? "dot-warn" : "dot-ok");
     },
 
     setView(view) {
       if (!VIEWS.includes(view)) return;
       this.view = view;
-      for (const button of document.querySelectorAll(".rail-item")) {
+      document.querySelectorAll(".rail-btn").forEach((button) => {
         if (button.dataset.view === view) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
-      }
+      });
+      this.closeCaseMenu();
       this.renderCurrentView();
-      document.getElementById("view-host").scrollTop = 0;
+      const host = document.getElementById("view-host");
+      if (host) host.scrollTop = 0;
     },
 
     renderCurrentView() {
       const host = document.getElementById("view-host");
       const definition = Views[this.view];
-      if (!definition) return;
+      if (!host || !definition) return;
       host.innerHTML = definition.render();
       definition.bind(host);
-      document.getElementById("inspector-title").textContent = VIEW_TITLES[this.view];
-      this.renderRailStatus();
+      this.renderChrome();
     },
 
-    renderCaseSelect() {
-      const select = document.getElementById("case-select");
-      const cases = Store.state.cases;
-      select.innerHTML = cases.length
-        ? cases.map((record) =>
-            '<option value="' + esc(record.id) + '"' + (record.id === Store.state.activeCaseId ? " selected" : "") + ">" +
-            esc(record.title) + (record.has_valid_human_review ? " ✓" : "") + "</option>").join("")
-        : '<option value="">No cases</option>';
+    renderChrome() {
+      const record = Store.activeCase;
+      const name = document.getElementById("case-name");
+      if (name) name.textContent = record ? record.title : "No case yet";
+      const count = document.getElementById("case-count");
+      if (count) count.textContent = record ? String(Store.state.evidence.length) : "0";
+      const label = document.getElementById("mode-label");
+      if (label) {
+        const configured = Store.state.gateway && Store.state.gateway.configured;
+        label.textContent = Store.state.allowExternal
+          ? (configured ? "Live retrieval" : "Retrieval on")
+          : "Local analysis";
+      }
+      const pill = document.getElementById("mode-pill");
+      if (pill) pill.dataset.layer = Store.state.allowExternal ? "retrieval" : "local";
+      const state = document.getElementById("rail-state");
+      if (state) {
+        state.dataset.offline = Store.state.health ? "false" : "true";
+        state.title = Store.state.health ? "Workstation online" : "Workstation offline";
+      }
     },
 
-    async selectCase(caseId) {
-      Store.setActiveCase(caseId);
-      this.renderCaseSelect();
+    renderThread() {
+      const host = document.getElementById("messages");
+      if (!host) return;
+      const thread = Store.loadThread(Store.state.activeCaseId);
+      host.innerHTML = thread.map(messageHtml).join("");
+      host.querySelectorAll("[data-more]").forEach((button) => {
+        button.addEventListener("click", () => {
+          host.querySelectorAll(".finding[data-extra][hidden]").forEach((node) => { node.hidden = false; });
+          button.remove();
+        });
+      });
+      host.querySelectorAll('[data-action="open-settings"]').forEach((button) => {
+        button.addEventListener("click", () => this.setView("settings"));
+      });
+    },
+
+    scrollChat(smooth) {
+      const host = document.getElementById("chat-scroll");
+      if (!host) return;
+      requestAnimationFrame(() => {
+        host.scrollTo({ top: host.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+      });
+    },
+
+    resizeComposer() {
+      const input = document.getElementById("composer-input");
+      if (!input) return;
+      input.style.height = "auto";
+      input.style.height = Math.min(180, input.scrollHeight) + "px";
+      const send = document.getElementById("send");
+      if (send) send.disabled = !input.value.trim() && !this.pendingFiles.length;
+    },
+
+    renderAttachments() {
+      const host = document.getElementById("attachments");
+      if (!host) return;
+      host.innerHTML = this.pendingFiles.map((file, index) =>
+        '<span class="attachment"><span>' + esc(file.name) + "</span><em>" + formatBytes(file.size) +
+        '</em><button type="button" class="icon-btn" data-remove="' + index + '" aria-label="Remove">×</button></span>').join("");
+      host.hidden = this.pendingFiles.length === 0;
+      host.querySelectorAll("[data-remove]").forEach((button) => {
+        button.addEventListener("click", () => {
+          this.pendingFiles.splice(Number(button.dataset.remove), 1);
+          this.renderAttachments();
+          this.resizeComposer();
+        });
+      });
+    },
+
+    pickFiles() {
+      document.getElementById("file-input")?.click();
+    },
+
+    queueFiles(files) {
+      if (!files.length) return;
+      const accepted = files.filter((file) => file.size <= global.UIIICRDE.MAX_EVIDENCE_BYTES);
+      for (const file of files) {
+        if (file.size > global.UIIICRDE.MAX_EVIDENCE_BYTES) {
+          this.toast(file.name + " exceeds the 128 MiB evidence cap", "error");
+        }
+      }
+      this.pendingFiles = this.pendingFiles.concat(accepted);
+      if (this.view !== "workspace") this.setView("workspace");
+      this.renderAttachments();
+      this.resizeComposer();
+    },
+
+    async ensureCase(seed) {
+      if (Store.state.activeCaseId) return Store.state.activeCaseId;
+      const clean = String(seed || "Untitled case").replace(/\s+/g, " ").trim();
+      const title = (clean || "Untitled case").slice(0, 90);
+      const payload = await Bridge.createCase({
+        title,
+        summary: clean.slice(0, 600),
+        created_by: "analyst",
+        classification: "UNCLASSIFIED"
+      });
+      await Store.loadCases();
+      Store.setActiveCase(payload.case.id);
+      await Store.loadCaseDetail(payload.case.id);
+      return payload.case.id;
+    },
+
+    async sendPrompt(prompt) {
+      const input = document.getElementById("composer-input");
+      if (!input) return;
+      input.value = prompt;
+      this.resizeComposer();
+      input.focus();
+      await this.sendComposer();
+    },
+
+    async sendComposer() {
+      if (this.busy) return;
+      const input = document.getElementById("composer-input");
+      if (!input) return;
+      const text = input.value.trim();
+      const files = this.pendingFiles.slice();
+      if (!text && !files.length) return;
+
+      this.busy = true;
+      const send = document.getElementById("send");
+      if (send) send.disabled = true;
+      input.value = "";
+      this.pendingFiles = [];
+      this.renderAttachments();
+      this.resizeComposer();
+
+      let caseId = "";
       try {
+        caseId = await this.ensureCase(text || (files[0] && files[0].name) || "Untitled case");
+        const attachments = files.length ? await this.attachFiles(files, caseId) : [];
+        Store.pushMessage(caseId, {
+          id: nextMessageId(),
+          role: "user",
+          text: text || "Attached " + attachments.length + " file" + (attachments.length === 1 ? "" : "s") + ".",
+          at: Date.now(),
+          attachments
+        });
+        const assistantId = nextMessageId();
+        Store.pushMessage(caseId, {
+          id: assistantId,
+          role: "assistant",
+          text: "",
+          at: Date.now(),
+          pending: true
+        });
+        Store.setActiveCase(caseId);
+        this.view = "workspace";
+        this.renderCurrentView();
+        this.scrollChat(true);
+
         await Store.loadCaseDetail(caseId);
-        this.renderCurrentView();
-        this.renderDefaultInspector();
+        this.renderChrome();
+
+        const configured = Store.state.gateway && Store.state.gateway.configured;
+        const useAgent = configured && Store.state.allowExternal;
+        const started = Date.now();
+        if (useAgent) {
+          const payload = await Bridge.agent({
+            case_id: caseId,
+            prompt: text || "Review the attached evidence and report what matters.",
+            policy: { allow_external_transmission: true, authorized_by: "analyst" },
+            options: {
+              reasoning_effort: Store.state.prefs.reasoning ? "high" : "medium",
+              web_search: "auto",
+              web_scraping: true,
+              citations: Boolean(Store.state.prefs.citations),
+              thinking: true,
+              max_steps: 14,
+              temperature: 0.2
+            }
+          });
+          this.completeAssistant(caseId, assistantId, payload.report || {}, started, payload);
+        } else {
+          const payload = await Bridge.sweep(caseId, {
+            policy: {
+              allow_external_transmission: Boolean(Store.state.allowExternal),
+              authorized_by: "analyst"
+            }
+          });
+          const steps = (payload.modules || []).map((module) => ({
+            tool: "run_module",
+            ok: Boolean(module.ok),
+            summary: module.ok ? module.findings + " findings" : (module.error || "skipped"),
+            duration_ms: module.duration_ms || 0
+          }));
+          const message = Store.loadThread(caseId).find((item) => item.id === assistantId);
+          void message;
+          Store.patchMessage(caseId, assistantId, {
+            pending: false,
+            text: payload.narrative || "The local sweep finished.",
+            findings: payload.findings || [],
+            steps,
+            meta: {
+              evidence: payload.evidence_count || Store.state.evidence.length,
+              steps: steps.length,
+              ms: Date.now() - started,
+              warnings: []
+            }
+          });
+        }
+        this.renderThread();
+        this.scrollChat(true);
+        await Store.loadCaseDetail(caseId);
+        this.renderChrome();
+        this.refreshChromeOptions();
       } catch (failure) {
-        this.toast(failure.message, "error");
+        if (!caseId) {
+          this.toast(friendly(failure), "error");
+        } else {
+          const assistant = Store.loadThread(caseId).slice(-1)[0];
+          if (assistant && assistant.pending) {
+            Store.patchMessage(caseId, assistant.id, {
+              pending: false,
+              text: "",
+              error: friendly(failure)
+            });
+          }
+          this.renderThread();
+          this.scrollChat(true);
+        }
+      } finally {
+        this.busy = false;
+        this.resizeComposer();
       }
     },
 
-    async refreshAll() {
+    completeAssistant(caseId, assistantId, report, started, payload) {
+      const findings = report.findings || (payload && payload.findings) || [];
+      const steps = report.steps || [];
+      const warnings = report.warnings || [];
+      let text = report.narrative || "";
+      const failed = report.error && report.error.code;
+      if (!text && !failed) {
+        text = findings.length
+          ? "I reviewed the case and produced " + findings.length + " provenance-tagged findings."
+          : "The review finished without new findings.";
+      }
+      Store.patchMessage(caseId, assistantId, {
+        pending: false,
+        text: failed ? "" : text,
+        findings,
+        steps,
+        error: failed ? friendly({ code: report.error.code, message: report.error.message }) : "",
+        meta: {
+          evidence: Store.state.evidence.length,
+          steps: steps.length,
+          ms: Date.now() - started,
+          tokens: report.usage || {},
+          warnings
+        }
+      });
+    },
+
+    async attachFiles(files, caseId) {
+      const attached = [];
+      for (const file of files) {
+        try {
+          const payload = await Bridge.uploadEvidence(caseId, file);
+          const record = payload.evidence || {};
+          attached.push({
+            name: record.original_name || file.name,
+            size: record.byte_size || file.size,
+            sha256: record.sha256 || "",
+            duplicate: Boolean(payload.duplicate)
+          });
+        } catch (failure) {
+          this.toast(file.name + ": " + friendly(failure), "error");
+        }
+      }
+      return attached;
+    },
+
+    async uploadFiles(files) {
+      if (!files.length) return;
+      let caseId = Store.state.activeCaseId;
       try {
-        await Promise.all([Store.loadCases(), Store.loadModules()]);
-        if (Store.state.activeCaseId) await Store.loadCaseDetail(Store.state.activeCaseId);
-        this.renderCaseSelect();
+        caseId = caseId || await this.ensureCase(files[0].name);
+        for (const file of files) {
+          try {
+            const payload = await Bridge.uploadEvidence(caseId, file);
+            const record = payload.evidence || {};
+            this.toast(
+              (record.original_name || file.name) + (payload.duplicate ? " was already in the case" : " chained to custody"),
+              payload.duplicate ? "warn" : "ok"
+            );
+          } catch (failure) {
+            this.toast(file.name + ": " + friendly(failure), "error");
+          }
+        }
+        await Store.loadCases();
+        Store.setActiveCase(caseId);
+        await Store.loadCaseDetail(caseId);
+        this.renderChrome();
         this.renderCurrentView();
-        this.toast("Workspace refreshed", "ok");
       } catch (failure) {
-        this.toast(failure.message, "error");
+        this.toast(friendly(failure), "error");
       }
     },
 
-    async loadModules() {
+    setExternal(value) {
+      Store.setAllowExternal(value);
+      this.renderChrome();
+      this.toast(value
+        ? "Live retrieval is on — external findings will carry a source and timestamp"
+        : "Live retrieval is off — analysis stays on this machine", "ok");
+    },
+
+    async testGateway(button) {
+      const original = button.textContent;
+      button.disabled = true;
+      button.textContent = "Testing…";
       try {
-        await Store.loadModules();
-        this.renderCurrentView();
+        const payload = await Bridge.testGateway();
+        this.toast("Gateway reachable · HTTP " + payload.status + " in " + payload.latency_ms + " ms", "ok");
       } catch (failure) {
-        this.toast(failure.message, "error");
+        this.toast("Gateway test failed · " + friendly(failure), "error");
+      } finally {
+        button.disabled = false;
+        button.textContent = original;
       }
     },
 
-    async loadCaseDetail() {
-      try {
-        await Store.loadCaseDetail(Store.state.activeCaseId);
-        this.renderCurrentView();
-      } catch (failure) {
-        this.toast(failure.message, "error");
+    credentialModal() {
+      const configured = Store.state.gateway && Store.state.gateway.configured;
+      this.openModal(
+        '<div class="modal-head"><div><span class="eyebrow">Analysis gateway</span><h2>' +
+        (configured ? "Replace access credential" : "Add access credential") + "</h2></div>" +
+        '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
+        '<form id="credential-form">' +
+          '<label class="field"><span>Access credential</span>' +
+            '<input id="credential-value" type="password" spellcheck="false" autocomplete="off" ' +
+              'placeholder="Paste the gateway credential" />' +
+          "</label>" +
+          '<p class="hint small muted">Sealed with the local vault. It is never displayed again and never written to the interface, logs or thread.</p>' +
+          '<p class="auth-error" id="credential-error" role="alert"></p>' +
+        "</form>" +
+        '<div class="modal-foot"><button class="btn" data-close type="button">Cancel</button>' +
+        '<button class="btn btn-primary" id="credential-save" type="button">Save credential</button></div>'
+      );
+      const save = document.getElementById("credential-save");
+      const value = document.getElementById("credential-value");
+      const error = document.getElementById("credential-error");
+      const submit = async () => {
+        const credential = value.value.trim();
+        if (credential.length < 16) {
+          error.textContent = "That credential is too short.";
+          return;
+        }
+        save.disabled = true;
+        save.textContent = "Saving…";
+        try {
+          await Bridge.saveCredential(credential);
+          await Store.loadGateway();
+          this.closeModal();
+          this.renderCurrentView();
+          this.toast("Credential sealed in the local vault", "ok");
+        } catch (failure) {
+          error.textContent = friendly(failure);
+          save.disabled = false;
+          save.textContent = "Save credential";
+        }
+      };
+      save?.addEventListener("click", submit);
+      value?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); submit(); }
+      });
+    },
+
+    removeCredentialModal() {
+      this.openModal(
+        '<div class="modal-head"><div><span class="eyebrow">Analysis gateway</span><h2>Remove credential</h2></div>' +
+        '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
+        "<p class=\"small\">The sealed credential will be deleted from this workstation. Local analysis keeps working; live retrieval stops until a new credential is added.</p>" +
+        '<div class="modal-foot"><button class="btn" data-close type="button">Keep it</button>' +
+        '<button class="btn btn-danger" id="credential-remove" type="button">Remove credential</button></div>'
+      );
+      document.getElementById("credential-remove")?.addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = "Removing…";
+        try {
+          await Bridge.removeCredential();
+          await Store.loadGateway();
+          this.closeModal();
+          this.renderCurrentView();
+          this.toast("Credential removed", "ok");
+        } catch (failure) {
+          this.toast(friendly(failure), "error");
+          button.disabled = false;
+          button.textContent = "Remove credential";
+        }
+      });
+    },
+
+    async runGeo(raw) {
+      const match = String(raw || "").match(/(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/);
+      if (!match) {
+        this.toast("Enter coordinates as latitude, longitude", "error");
+        return;
       }
+      const latitude = Number(match[1]);
+      const longitude = Number(match[2]);
+      if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+        this.toast("Those coordinates are outside WGS84 bounds", "error");
+        return;
+      }
+      Store.state.geoQuery = latitude.toFixed(5) + ", " + longitude.toFixed(5);
+      Store.state.geoProviders = global.UIIICRDE.localProviders(latitude, longitude);
+      Store.state.geoFrames = [];
+      Store.state.geoNotice = "";
+      this.renderCurrentView();
+
+      if (!Store.state.activeCaseId) {
+        Store.state.geoNotice = "Provider links are ready. Open a case and enable live retrieval to pull dated satellite frames.";
+        this.renderCurrentView();
+        return;
+      }
+      if (!Store.state.allowExternal) {
+        Store.state.geoNotice = "Provider links open in your browser. Enable live retrieval in Settings to fetch dated satellite frames through the workstation.";
+        this.renderCurrentView();
+        return;
+      }
+
+      try {
+        const payload = await Bridge.runModule(59, {
+          case_id: Store.state.activeCaseId,
+          params: {
+            latitude,
+            longitude,
+            collect_frames: true
+          },
+          policy: { allow_external_transmission: true, authorized_by: "analyst" }
+        });
+        const findings = (payload.result && payload.result.findings) || [];
+        const providers = [];
+        const frames = [];
+        for (const finding of findings) {
+          if (finding.key === "geo.providers" && finding.data && finding.data.providers) {
+            providers.push(...finding.data.providers);
+          }
+          if (finding.key === "geo.frame" && finding.data && finding.data.image_base64) {
+            frames.push(finding.data);
+          }
+        }
+        if (providers.length) Store.state.geoProviders = providers;
+        Store.state.geoFrames = frames;
+        Store.state.geoNotice = frames.length ? "" :
+          "The gateway answered but no dated frame was returned. Try again, or open a provider directly.";
+        this.renderCurrentView();
+        this.toast(frames.length + " dated frame" + (frames.length === 1 ? "" : "s") + " retrieved", "ok");
+      } catch (failure) {
+        Store.state.geoNotice = friendly(failure);
+        this.renderCurrentView();
+        this.toast(friendly(failure), "error");
+      }
+    },
+
+    inspectEvidence(evidenceId) {
+      const evidence = (Store.state.evidence || []).find((item) => Number(item.id) === Number(evidenceId));
+      if (!evidence) return;
+      this.openModal(
+        '<div class="modal-head"><div><span class="eyebrow">Evidence</span><h2>' +
+        esc(evidence.original_name || evidence.name) + "</h2></div>" +
+        '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
+        '<dl class="kv">' +
+          "<dt>Media type</dt><dd>" + esc(evidence.media_type || "unknown") + "</dd>" +
+          "<dt>Size</dt><dd>" + formatBytes(evidence.byte_size) + "</dd>" +
+          "<dt>Ingested</dt><dd>" + esc(evidence.ingested_utc || "—") + "</dd>" +
+          "<dt>SHA-256</dt><dd class=\"mono tiny\">" + esc(evidence.sha256 || "—") + "</dd>" +
+          "<dt>BLAKE3</dt><dd class=\"mono tiny\">" + esc(evidence.blake3 || "—") + "</dd>" +
+        "</dl>" +
+        '<div class="modal-foot">' +
+          '<button class="btn" data-copy="' + esc(evidence.sha256 || "") + '" type="button">Copy SHA-256</button>' +
+          '<button class="btn btn-primary" data-close type="button">Close</button>' +
+        "</div>"
+      );
+      document.querySelectorAll("[data-copy]").forEach((button) => {
+        button.addEventListener("click", () => {
+          navigator.clipboard?.writeText(button.dataset.copy || "").then(
+            () => this.toast("Digest copied", "ok"),
+            () => this.toast("Clipboard unavailable", "error")
+          );
+        });
+      });
     },
 
     newCaseModal() {
       this.openModal(
-        '<div class="modal-head"><div><span class="eyebrow">New investigation</span><h2>Create a case</h2></div>' +
+        '<div class="modal-head"><div><span class="eyebrow">New investigation</span><h2>Open a case</h2></div>' +
         '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
-        '<form class="modal-body" id="case-form">' +
-        '<label class="field"><span>Case title</span><input id="case-title" required maxlength="200" placeholder="e.g. Missing person — Barcelona, 2026-11" /></label>' +
-        '<label class="field"><span>Summary</span><textarea id="case-summary" placeholder="Scope, requester, legal basis, known artefacts."></textarea></label>' +
-        '<div class="form-grid"><label class="field"><span>Created by</span><input id="case-author" value="analyst" /></label>' +
-        '<label class="field"><span>Classification</span><select id="case-classification"><option>UNCLASSIFIED</option><option>RESTRICTED</option><option>CONFIDENTIAL</option></select></label></div>' +
-        '<p class="hint">Case data is written to the local SQLite store only. No account, no cloud, no telemetry.</p>' +
+        '<form id="case-form">' +
+          '<label class="field"><span>Case title</span><input id="case-title" maxlength="200" ' +
+            'placeholder="e.g. Harbour ledger — missing consignment" /></label>' +
+          '<label class="field"><span>What do you have?</span>' +
+            '<textarea id="case-summary" placeholder="Scope, requester, known artefacts, legal basis."></textarea></label>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+            '<label class="field"><span>Analyst</span><input id="case-author" value="analyst" /></label>' +
+            '<label class="field"><span>Classification</span><select id="case-classification">' +
+              "<option>UNCLASSIFIED</option><option>RESTRICTED</option><option>CONFIDENTIAL</option>" +
+            "</select></label>" +
+          "</div>" +
+          '<p class="tiny muted">Case data is written to the local SQLite ledger only.</p>' +
         "</form>" +
         '<div class="modal-foot"><button class="btn" data-close type="button">Cancel</button>' +
-        '<button class="btn btn-primary" id="case-create" type="button">Create case</button></div>');
-      document.getElementById("case-create").addEventListener("click", async () => {
+        '<button class="btn btn-primary" id="case-create" type="button">Open case</button></div>'
+      );
+      const create = async () => {
         const title = document.getElementById("case-title").value.trim();
-        if (!title) { this.toast("A case title is required", "error"); return; }
+        if (!title) {
+          this.toast("A case title is required", "error");
+          return;
+        }
+        const button = document.getElementById("case-create");
+        button.disabled = true;
+        button.textContent = "Opening…";
         try {
           const payload = await Bridge.createCase({
             title,
@@ -262,169 +724,43 @@
           });
           this.closeModal();
           await Store.loadCases();
-          await this.selectCase(payload.case.id);
-          this.toast("Case created · " + payload.case.id.slice(0, 8), "ok");
+          Store.setActiveCase(payload.case.id);
+          await Store.loadCaseDetail(payload.case.id);
+          Store.loadThread(payload.case.id);
+          this.renderChrome();
+          this.setView("workspace");
+          this.toast("Case opened · " + payload.case.id.slice(0, 8), "ok");
         } catch (failure) {
-          this.toast(failure.message, "error");
-        }
-      });
-    },
-
-    ingestFiles(files) {
-      if (!Store.state.activeCaseId) { this.toast("Select or create a case first", "error"); return; }
-      if (!files.length) return;
-      const list = document.getElementById("ingest-list");
-      for (const file of files) {
-        const row = document.createElement("div");
-        row.className = "ingest-row";
-        row.innerHTML = '<div class="stack" style="gap:4px"><span class="mono tiny">' + esc(file.name) +
-          '</span><div class="progress"><span style="width:0%"></span></div></div><span class="pill pill-ghost">queued</span>';
-        if (list) list.prepend(row);
-        const bar = row.querySelector(".progress > span");
-        const pill = row.querySelector(".pill");
-        Bridge.uploadEvidence(Store.state.activeCaseId, file, (ratio) => {
-          bar.style.width = Math.round(ratio * 100) + "%";
-          pill.textContent = Math.round(ratio * 100) + "%";
-        }).then((payload) => {
-          pill.className = "pill " + (payload.duplicate ? "pill-warn" : "pill-ok");
-          pill.textContent = payload.duplicate ? "duplicate" : "chained";
-          bar.style.width = "100%";
-          Store.loadCaseDetail(Store.state.activeCaseId).then(() => {
-            this.renderCurrentView();
-            this.renderCaseSelect();
-          });
-        }).catch((failure) => {
-          pill.className = "pill pill-danger";
-          pill.textContent = String(failure.status || "error");
-          this.toast(file.name + ": " + failure.message, "error");
-        });
-      }
-    },
-
-    async ingestPath(path) {
-      if (!path) return;
-      if (!Store.state.activeCaseId) { this.toast("Select or create a case first", "error"); return; }
-      try {
-        const payload = await Bridge.request("POST", "/api/v1/cases/" + Store.state.activeCaseId + "/evidence", { path });
-        this.toast(payload.duplicate ? "Evidence already in case" : "Evidence chained", "ok");
-        await Store.loadCaseDetail(Store.state.activeCaseId);
-        this.renderCurrentView();
-      } catch (failure) {
-        this.toast(failure.message, "error");
-      }
-    },
-
-    openModule(moduleId) {
-      const module = Store.state.modules.find((item) => item.id === moduleId);
-      if (!module) return;
-      if (module.status === "LOCKED_HTTP_423") return this.lockedModuleModal(module);
-      const cases = Store.state.cases;
-      this.openModal(
-        '<div class="modal-head"><div><span class="eyebrow">Module ' + String(module.id).padStart(2, "0") + " · " + esc(module.category) + "</span>" +
-        "<h2>" + esc(module.name) + "</h2></div>" +
-        '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
-        '<div class="modal-body"><p class="secondary">' + esc(module.description) + "</p>" +
-        '<dl class="kv"><dt>Status</dt><dd>' + esc(module.status) + "</dd>" +
-        "<dt>Network</dt><dd>" + (module.requires_network ? "opt-in external" : "local only") + "</dd>" +
-        "<dt>Function</dt><dd>" + esc(module.function || "deterministic local analysis") + "</dd></dl>" +
-        '<label class="field"><span>Case</span><select id="run-case">' +
-        (cases.length ? cases.map((record) => '<option value="' + esc(record.id) + '"' +
-          (record.id === Store.state.activeCaseId ? " selected" : "") + ">" + esc(record.title) + "</option>").join("")
-          : '<option value="">No case</option>') + "</select></label>" +
-        '<label class="field"><span>Parameters (JSON)</span><textarea class="mono" id="run-params" placeholder="{}">{}</textarea></label>' +
-        '<label class="switch small"><input type="checkbox" id="run-external"' + (Store.state.allowExternal ? " checked" : "") +
-        ' /><span class="switch-track"></span>Permit external transmission for this run</label>' +
-        '<p class="hint">Findings are tagged DIRECT_OBSERVATION, EXTERNAL_RECORD or MODEL_HYPOTHESIS and persisted to the case ledger.</p>' +
-        '<pre class="dossier-preview" id="run-output" hidden></pre></div>' +
-        '<div class="modal-foot"><button class="btn" data-close type="button">Close</button>' +
-        '<button class="btn btn-primary" id="run-execute" type="button">Execute module</button></div>');
-      document.getElementById("run-execute").addEventListener("click", async (event) => {
-        const button = event.currentTarget;
-        const output = document.getElementById("run-output");
-        let params = {};
-        const paramsText = document.getElementById("run-params").value.trim();
-        if (paramsText) {
-          try { params = JSON.parse(paramsText); }
-          catch (_) { this.toast("Parameters must be valid JSON", "error"); return; }
-        }
-        button.disabled = true;
-        button.textContent = "Executing…";
-        try {
-          const payload = await Bridge.runModule(module.id, {
-            case_id: document.getElementById("run-case").value,
-            params,
-            policy: {
-              allow_external_transmission: document.getElementById("run-external").checked,
-              authorized_by: "ui-analyst"
-            }
-          });
-          output.hidden = false;
-          output.textContent = JSON.stringify(payload.result, null, 2).slice(0, 6400);
-          this.toast("Module " + module.id + " completed", "ok");
-          if (Store.state.activeCaseId) {
-            await Store.loadCaseDetail(Store.state.activeCaseId);
-            this.renderCurrentView();
-          }
-        } catch (failure) {
-          output.hidden = false;
-          output.textContent = JSON.stringify(failure.payload || { code: failure.code, message: failure.message }, null, 2);
-          this.toast(failure.code + ": " + failure.message, "error");
-        } finally {
+          this.toast(friendly(failure), "error");
           button.disabled = false;
-          button.textContent = "Execute module";
+          button.textContent = "Open case";
         }
-      });
-    },
-
-    lockedModuleModal(module) {
-      this.openModal(
-        '<div class="modal-head"><div><span class="eyebrow">Governance boundary</span><h2>' + esc(module.name) + "</h2></div>" +
-        '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
-        '<div class="modal-body">' +
-        '<div class="lock-seal"><span>HTTP 423</span><span>HTTP_423_GOVERNANCE_LOCKED</span></div>' +
-        "<p>Module " + module.id + " is compiled as <code>LOCKED_HTTP_423</code>. The registry refuses to dispatch it, and the " +
-        "loopback API returns <code>423 Locked</code> before any module code is entered.</p>" +
-        '<dl class="kv"><dt>Required authority</dt><dd>verified legal warrant bundle</dd>' +
-        "<dt>Signature policy</dt><dd>founder dual-signature, verified offline</dd>" +
-        "<dt>Bypass flags</dt><dd>none — intentionally absent</dd></dl>" +
-        "<p class='hint'>There is no debug switch, environment variable or prompt that unlocks this module. This dialog is informational only; " +
-        "you can verify the enforcement by attempting an execution below.</p>" +
-        '<pre class="dossier-preview" id="lock-output" hidden></pre></div>' +
-        '<div class="modal-foot"><button class="btn" data-close type="button">Close</button>' +
-        '<button class="btn btn-danger" id="lock-attempt" type="button">Attempt execution</button></div>');
-      document.getElementById("lock-attempt").addEventListener("click", async () => {
-        const output = document.getElementById("lock-output");
-        try {
-          await Bridge.runModule(module.id, {
-            case_id: Store.state.activeCaseId,
-            params: { bypass: true, allow_external_transmission: true },
-            policy: { allow_external_transmission: true, permit_warrant_unlock: true }
-          });
-          output.hidden = false;
-          output.textContent = "UNEXPECTED: the engine did not lock this module. Report immediately.";
-        } catch (failure) {
-          output.hidden = false;
-          output.textContent = JSON.stringify({
-            status: failure.status,
-            code: failure.code,
-            message: failure.message
-          }, null, 2);
-        }
+      };
+      document.getElementById("case-create")?.addEventListener("click", create);
+      document.getElementById("case-title")?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); create(); }
       });
     },
 
     reviewModal() {
-      if (!Store.state.activeCaseId) return;
+      if (!Store.state.activeCaseId) {
+        this.toast("Open a case first", "warn");
+        return;
+      }
       this.openModal(
-        '<div class="modal-head"><div><span class="eyebrow">Human review</span><h2>Record analyst sign-off</h2></div>' +
+        '<div class="modal-head"><div><span class="eyebrow">Human review</span><h2>Record sign-off</h2></div>' +
         '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
-        '<div class="modal-body"><p class="secondary">Signing binds your statement to the current evidence digest. Any later ingest ' +
-        "invalidates this review through the SQLite trigger.</p>" +
-        '<label class="field"><span>Reviewer</span><input id="review-reviewer" value="analyst" /></label>' +
-        '<label class="field"><span>Statement</span><textarea id="review-statement" placeholder="I have reviewed all evidence items and the findings tagged below."></textarea></label></div>' +
+        "<p class=\"small muted\">Signing binds your statement to the current evidence digest. Adding evidence later invalidates this review automatically.</p>" +
+        '<label class="field" style="margin-top:14px"><span>Reviewer</span><input id="review-reviewer" value="analyst" /></label>' +
+        '<label class="field"><span>Statement</span><textarea id="review-statement" ' +
+          'placeholder="I have reviewed every evidence object and the findings tagged above."></textarea></label>' +
         '<div class="modal-foot"><button class="btn" data-close type="button">Cancel</button>' +
-        '<button class="btn btn-primary" id="review-submit" type="button">Sign review</button></div>');
-      document.getElementById("review-submit").addEventListener("click", async () => {
+        '<button class="btn btn-primary" id="review-submit" type="button">Sign review</button></div>'
+      );
+      document.getElementById("review-submit")?.addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = "Signing…";
         try {
           await Bridge.review(Store.state.activeCaseId, {
             reviewer: document.getElementById("review-reviewer").value || "analyst",
@@ -433,282 +769,160 @@
           this.closeModal();
           await Store.loadCaseDetail(Store.state.activeCaseId);
           await Store.loadCases();
-          this.renderCaseSelect();
+          this.renderChrome();
           this.renderCurrentView();
-          this.toast("Review recorded against current evidence digest", "ok");
+          this.toast("Review recorded against the current evidence digest", "ok");
         } catch (failure) {
-          this.toast(failure.message, "error");
+          this.toast(friendly(failure), "error");
+          button.disabled = false;
+          button.textContent = "Sign review";
         }
       });
     },
 
     async exportDossier() {
-      if (!Store.state.activeCaseId) return;
+      if (!Store.state.activeCaseId) {
+        this.toast("Open a case first", "warn");
+        return;
+      }
       try {
         const payload = await Bridge.dossier(Store.state.activeCaseId);
         const result = payload.result || {};
         const data = (result.findings && result.findings[0] && result.findings[0].data) || {};
-        const path = data.dossier_path || "see result metadata";
-        this.toast("VerumSeal dossier sealed · " + path, "ok");
-        this.inspectHtml("VerumSeal dossier",
-          '<dl class="kv"><dt>Sealed path</dt><dd>' + esc(path) + "</dd>" +
-          "<dt>PDF bytes</dt><dd>" + esc(data.pdf_bytes || "—") + "</dd>" +
-          "<dt>PDF SHA-256</dt><dd>" + esc(data.pdf_sha256 || "—") + "</dd>" +
-          "<dt>PDF BLAKE3</dt><dd>" + esc(data.pdf_blake3 || "—") + "</dd>" +
-          "<dt>Schema</dt><dd>verumseal/1</dd></dl>" +
-          '<p class="hint" style="margin-top:10px">The PDF and .seal.json manifest are written inside the case workspace with dual SHA-256 and BLAKE3 digests.</p>');
+        this.openModal(
+          '<div class="modal-head"><div><span class="eyebrow">VerumSeal</span><h2>Dossier sealed</h2></div>' +
+          '<button class="icon-btn" data-close type="button" aria-label="Close">×</button></div>' +
+          '<dl class="kv">' +
+            "<dt>Storage</dt><dd class=\"mono tiny\">" + esc(data.dossier_path || "case workspace") + "</dd>" +
+            "<dt>PDF bytes</dt><dd>" + esc(data.pdf_bytes || "—") + "</dd>" +
+            "<dt>SHA-256</dt><dd class=\"mono tiny\">" + esc(data.pdf_sha256 || "—") + "</dd>" +
+            "<dt>BLAKE3</dt><dd class=\"mono tiny\">" + esc(data.pdf_blake3 || "—") + "</dd>" +
+            "<dt>Schema</dt><dd class=\"mono tiny\">verumseal/1</dd>" +
+          "</dl>" +
+          '<p class="tiny muted" style="margin-top:12px">The PDF and its .seal.json manifest are written inside the case workspace with dual digests.</p>' +
+          '<div class="modal-foot"><button class="btn btn-primary" data-close type="button">Done</button></div>'
+        );
+        this.toast("Dossier sealed", "ok");
       } catch (failure) {
-        this.toast(failure.message, "error");
+        this.toast(friendly(failure), "error");
       }
     },
 
-    async runOrchestrator(prompt, root) {
-      if (!Store.state.activeCaseId) { this.toast("Select a case first", "error"); return; }
-      if (!prompt) { this.toast("Describe the investigative objective", "error"); return; }
-      const button = root.querySelector("#orchestrate-run");
-      button.disabled = true;
-      button.textContent = "Planning…";
-      try {
-        const payload = await Bridge.orchestrate({
-          case_id: Store.state.activeCaseId,
-          prompt,
-          policy: { allow_external_transmission: Store.state.allowExternal, authorized_by: "ui-analyst" }
-        });
-        const report = payload.report || {};
-        this.inspectHtml("Orchestrator report",
-          '<dl class="kv"><dt>Planned modules</dt><dd>' + esc((report.planned_modules || []).join(", ") || "none") + "</dd>" +
-          "<dt>Executed</dt><dd>" + esc((report.module_results || []).length) + "</dd>" +
-          "<dt>Verification</dt><dd>" + (report.verification_passed ? "passed" : "attention required") + "</dd>" +
-          "<dt>Provider</dt><dd>" + esc(report.llm_provider || "deterministic") + "</dd>" +
-          "<dt>Locked request blocked</dt><dd>" + (report.blocked_locked_module_request ? "yes — HTTP 423" : "no") + "</dd></dl>" +
-          (report.llm_narrative ? '<div class="divider"></div><p class="small secondary">' + esc(report.llm_narrative) + "</p>" : "") +
-          ((report.warnings || []).length ? '<div class="divider"></div>' + report.warnings.map((warning) =>
-            '<p class="tiny muted">· ' + esc(warning) + "</p>").join("") : ""));
-        await Store.loadCaseDetail(Store.state.activeCaseId);
-        this.renderCurrentView();
-        this.toast("Orchestrator finished · " + (report.module_results || []).length + " modules", "ok");
-      } catch (failure) {
-        this.toast(failure.message, "error");
-      } finally {
-        button.disabled = false;
-        button.textContent = "Run orchestrator";
-      }
-    },
-
-    agentOptions() {
-      const settings = Store.state.agentSettings;
-      return {
-        model: settings.model,
-        reasoning_effort: settings.reasoning_effort,
-        web_search: settings.web_search,
-        web_scraping: Boolean(settings.web_scraping),
-        citations: Boolean(settings.citations),
-        thinking: Boolean(settings.thinking),
-        max_steps: Number(settings.max_steps) || 12,
-        temperature: 0.2
-      };
-    },
-
-    saveAgentSettings(root) {
-      const model = root.querySelector("#agent-model")?.value.trim();
-      const settings = {
-        model: model || "e2ee-deepseek-v4-1-flash-1017-abliterated",
-        reasoning_effort: root.querySelector("#agent-reasoning")?.value || "high",
-        web_search: root.querySelector("#agent-web")?.checked ? "auto" : "off",
-        web_scraping: Boolean(root.querySelector("#agent-scrape")?.checked),
-        citations: Boolean(root.querySelector("#agent-citations")?.checked),
-        thinking: Boolean(root.querySelector("#agent-thinking")?.checked),
-        max_steps: 12
-      };
-      Store.saveAgentSettings(settings);
-      this.toast("Investigator settings saved", "ok");
-      this.renderCurrentView();
-    },
-
-    async investigate(prompt, root) {
-      if (!Store.state.activeCaseId) { this.toast("Select a case first", "error"); return; }
-      if (!prompt) { this.toast("Describe what the investigator should find out", "error"); return; }
-      if (!Store.state.allowExternal) {
-        this.toast("Arm external transmission in Vault & Governance first — Venice AI is an external provider", "warn");
-        this.setView("vault");
+    toggleCaseMenu() {
+      const menu = document.getElementById("case-menu");
+      if (!menu) return;
+      if (!menu.hidden) {
+        this.closeCaseMenu();
         return;
       }
-      const button = root.querySelector("#agent-run");
-      if (button) { button.disabled = true; button.textContent = "Investigating…"; }
-      this.inspectHtml("AI investigator",
-        '<div class="stack"><span class="eyebrow">Venice AI</span><p class="secondary">Planning, selecting tools and reading results…</p>' +
-        '<div class="progress"><span style="width:35%"></span></div></div>');
-      try {
-        const payload = await Bridge.agent({
-          case_id: Store.state.activeCaseId,
-          prompt,
-          policy: { allow_external_transmission: true, authorized_by: "ui-analyst" },
-          options: this.agentOptions()
-        });
-        const report = payload.report || {};
-        const steps = (report.steps || []).map((step) =>
-          '<div class="timeline-item"><div class="timeline-dot ' + (step.ok ? "ok" : "warn") + '"></div>' +
-          '<div><div class="timeline-title">' + esc(step.tool) + ' <span class="tiny muted">· ' +
-          esc(step.duration_ms) + ' ms</span></div><div class="timeline-meta">' + esc(step.summary) +
-          '</div></div></div>').join("");
-        this.inspectHtml("AI investigator",
-          '<dl class="kv"><dt>Model</dt><dd>' + esc(report.model || "—") + "</dd>" +
-          "<dt>Steps</dt><dd>" + esc((report.steps || []).length) + "</dd>" +
-          "<dt>Verification</dt><dd>" + (report.verification_passed ? "passed" : "attention") + "</dd>" +
-          "<dt>Tokens</dt><dd>" + esc((report.usage && report.usage.prompt_tokens) || 0) + " in / " +
-          esc((report.usage && report.usage.completion_tokens) || 0) + " out</dd>" +
-          "<dt>Locked calls blocked</dt><dd>" + (report.blocked_locked_module_request ? "yes — HTTP 423" : "none") + "</dd></dl>" +
-          ((report.warnings || []).length ? '<div class="divider"></div>' +
-            report.warnings.map((warning) => '<p class="tiny muted">· ' + esc(warning) + "</p>").join("") : "") +
-          '<div class="divider"></div><span class="eyebrow">Tool trace</span><div class="timeline" style="margin-top:8px">' +
-          (steps || '<p class="hint">No tool calls were made.</p>') + "</div>" +
-          (report.thinking ? '<div class="divider"></div><details><summary class="small secondary">Reasoning trace</summary>' +
-            '<p class="tiny muted" style="white-space:pre-wrap;margin-top:6px">' + esc(report.thinking) + "</p></details>" : "") +
-          '<div class="divider"></div><span class="eyebrow">Investigator summary</span>' +
-          '<p class="small secondary" style="white-space:pre-wrap;margin-top:6px">' + esc(report.narrative || "No narrative returned.") + "</p>" +
-          '<p class="hint" style="margin-top:10px">The narrative is stored as MODEL_HYPOTHESIS. Tool findings keep their own tier.</p>');
-        await Store.loadCaseDetail(Store.state.activeCaseId);
-        this.renderCurrentView();
-        this.toast("Investigation finished · " + (report.steps || []).length + " tool calls", report.ok ? "ok" : "warn");
-      } catch (failure) {
-        const message = failure.message || "investigation failed";
-        this.inspectHtml("AI investigator",
-          '<div class="banner banner-danger"><span class="banner-icon">!</span><div><strong>' +
-          esc(failure.code || "ERROR") + "</strong><p class='tiny'>" + esc(message) + "</p></div></div>" +
-          '<p class="hint" style="margin-top:10px">Add the Venice key in Vault &amp; Governance, arm external transmission, then retry. ' +
-          "Local Ollama models use the deterministic orchestrator instead.</p>");
-        this.toast(message, "error");
-      } finally {
-        if (button) { button.disabled = false; button.textContent = "AI investigator"; }
+      this.renderCaseMenu();
+      menu.hidden = false;
+    },
+
+    closeCaseMenu() {
+      const menu = document.getElementById("case-menu");
+      if (menu) menu.hidden = true;
+    },
+
+    renderCaseMenu() {
+      const host = document.getElementById("case-menu-list");
+      if (!host) return;
+      if (!Store.state.cases.length) {
+        host.innerHTML = '<div class="empty" style="padding:22px 12px"><p>No cases yet.</p></div>';
+        return;
       }
-    },
-
-    async runSandbox(command) {
-      if (!Store.state.activeCaseId) { this.toast("Select a case first", "error"); return; }
-      const body = document.getElementById("terminal-body");
-      const argv = splitCommand(command);
-      body.textContent += "\n$ " + command + "\n";
-      try {
-        const payload = await Bridge.sandbox(Store.state.activeCaseId, argv, 10000);
-        const result = payload.result || {};
-        body.textContent += (result.stdout_text || "") +
-          (result.stderr_text ? "\n[stderr]\n" + result.stderr_text : "") +
-          "\n[exit " + result.exit_code + " · " + result.duration_ms + " ms" +
-          (result.timed_out ? " · TIMEOUT" : "") + "]\n";
-        body.scrollTop = body.scrollHeight;
-      } catch (failure) {
-        body.textContent += "[blocked] " + failure.code + ": " + failure.message + "\n";
-        body.scrollTop = body.scrollHeight;
-        this.toast(failure.message, "error");
-      }
-    },
-
-    async storeSecret(name, value) {
-      if (!name || !value) { this.toast("Secret name and value are required", "error"); return; }
-      try {
-        await Bridge.storeSecret(name, value);
-        document.getElementById("secret-value").value = "";
-        await Store.loadSecrets();
-        this.renderCurrentView();
-        this.toast(name + " sealed in the vault", "ok");
-      } catch (failure) {
-        this.toast(failure.message, "error");
-      }
-    },
-
-    inspectEvidence(evidence) {
-      if (!evidence) return;
-      this.inspectHtml("Evidence inspector",
-        '<dl class="kv"><dt>Name</dt><dd>' + esc(evidence.original_name) + "</dd>" +
-        "<dt>Media type</dt><dd>" + esc(evidence.media_type) + "</dd>" +
-        "<dt>Bytes</dt><dd>" + esc(evidence.byte_size) + "</dd>" +
-        "<dt>SHA-256</dt><dd>" + esc(evidence.sha256) + "</dd>" +
-        "<dt>BLAKE3</dt><dd>" + esc(evidence.blake3) + "</dd>" +
-        "<dt>Ingested</dt><dd>" + esc(evidence.ingested_utc) + "</dd>" +
-        "<dt>Blob</dt><dd>" + esc(evidence.blob_path) + "</dd></dl>");
-    },
-
-    inspectHtml(title, html) {
-      document.getElementById("shell").classList.add("inspector-open");
-      document.getElementById("shell").classList.remove("inspector-collapsed");
-      const shell = document.getElementById("shell");
-      shell.classList.remove("inspector-collapsed");
-      document.getElementById("inspector-title").textContent = title;
-      document.getElementById("inspector-body").innerHTML = html;
-    },
-
-    openModal(html) {
-      const modal = document.getElementById("modal");
-      const panel = document.getElementById("modal-panel");
-      panel.className = "modal glass" + (html.includes("lock-seal") ? " locked-modal" : "");
-      panel.innerHTML = html;
-      modal.hidden = false;
-      panel.querySelectorAll("[data-close]").forEach((button) => {
-        button.addEventListener("click", () => this.closeModal());
+      host.innerHTML = Store.state.cases.map((record) =>
+        '<button type="button" class="menu-case" data-case="' + esc(record.id) + '" data-active="' +
+          (record.id === Store.state.activeCaseId) + '">' +
+          "<strong>" + esc(record.title) + "</strong>" +
+          '<span class="menu-case-tag">' + esc(record.status || "") + "</span>" +
+          "<span>" + esc(record.classification || "UNCLASSIFIED") + " · " +
+            esc((record.created_utc || "").slice(0, 10)) + "</span>" +
+        "</button>").join("");
+      host.querySelectorAll("[data-case]").forEach((button) => {
+        button.addEventListener("click", () => this.selectCase(button.dataset.case));
       });
-      const firstField = panel.querySelector("input, textarea, select");
-      if (firstField) firstField.focus();
     },
 
-    closeModal() {
-      const modal = document.getElementById("modal");
-      modal.hidden = true;
-      document.getElementById("modal-panel").innerHTML = "";
-    },
-
-    buildPaletteItems() {
-      const items = [];
-      for (const view of VIEWS) {
-        items.push({ kind: "view", label: VIEW_TITLES[view], hint: "Ctrl+" + (VIEWS.indexOf(view) + 1),
-          action: () => this.setView(view) });
+    async selectCase(caseId) {
+      Store.setActiveCase(caseId);
+      Store.loadThread(caseId);
+      this.closeCaseMenu();
+      try {
+        await Store.loadCaseDetail(caseId);
+        this.renderChrome();
+        this.setView("workspace");
+      } catch (failure) {
+        this.toast(friendly(failure), "error");
       }
+    },
+
+    refreshChromeOptions() {
+      this.renderCaseMenu();
+      this.renderChrome();
+    },
+
+    buildPalette() {
+      const items = VIEWS.map((view) => ({
+        label: VIEW_TITLES[view],
+        hint: "Ctrl+" + (VIEWS.indexOf(view) + 1),
+        action: () => this.setView(view)
+      }));
       for (const record of Store.state.cases) {
-        items.push({ kind: "case", label: record.title, hint: record.id.slice(0, 8),
-          action: () => this.selectCase(record.id) });
-      }
-      for (const module of Store.state.modules) {
-        items.push({ kind: "module", label: "M" + String(module.id).padStart(2, "0") + " " + module.name,
-          hint: module.category, action: () => this.openModule(module.id) });
+        items.push({
+          label: record.title,
+          hint: "case",
+          action: () => this.selectCase(record.id)
+        });
       }
       for (const evidence of Store.state.evidence || []) {
-        items.push({ kind: "evidence", label: evidence.original_name, hint: "sha256 " + evidence.sha256.slice(0, 10),
-          action: () => this.inspectEvidence(evidence) });
+        items.push({
+          label: evidence.original_name || evidence.name,
+          hint: "evidence",
+          action: () => this.inspectEvidence(evidence.id)
+        });
       }
-      items.push({ kind: "action", label: "Create a new case", hint: "action", action: () => this.newCaseModal() });
-      items.push({ kind: "action", label: "Export VerumSeal dossier", hint: "action", action: () => this.exportDossier() });
+      items.push({ label: "Open a new case", hint: "action", action: () => this.newCaseModal() });
+      items.push({ label: "Add evidence", hint: "action", action: () => this.pickFiles() });
+      items.push({ label: "Seal dossier", hint: "action", action: () => this.exportDossier() });
+      items.push({ label: "Gateway credential", hint: "settings", action: () => { this.setView("settings"); this.credentialModal(); } });
       return items;
     },
 
     openPalette() {
-      this.paletteItems = this.buildPaletteItems();
+      this.paletteItems = this.buildPalette();
       this.paletteIndex = 0;
-      document.getElementById("palette").hidden = false;
+      const palette = document.getElementById("palette");
+      if (!palette) return;
+      palette.hidden = false;
       const input = document.getElementById("palette-input");
       input.value = "";
-      this.renderPaletteResults("");
+      this.renderPalette("");
       input.focus();
     },
 
     closePalette() {
-      document.getElementById("palette").hidden = true;
+      const palette = document.getElementById("palette");
+      if (palette) palette.hidden = true;
     },
 
-    renderPaletteResults(query) {
-      const needle = query.trim().toLowerCase();
+    renderPalette(query) {
+      const needle = String(query || "").trim().toLowerCase();
       const matches = this.paletteItems
-        .filter((item) => !needle || (item.label + " " + item.hint + " " + item.kind).toLowerCase().includes(needle))
+        .filter((item) => !needle || (item.label + " " + item.hint).toLowerCase().includes(needle))
         .slice(0, 40);
       this.paletteMatches = matches;
       this.paletteIndex = Math.min(this.paletteIndex, Math.max(0, matches.length - 1));
       const host = document.getElementById("palette-results");
+      if (!host) return;
       if (!matches.length) {
         host.innerHTML = '<div class="palette-empty">Nothing matches “' + esc(query) + "”.</div>";
         return;
       }
       host.innerHTML = matches.map((item, index) =>
-        '<button class="palette-item" data-index="' + index + '" data-active="' + (index === this.paletteIndex) + '">' +
-        "<span>" + esc(item.label) + '</span><span class="palette-kind">' + esc(item.kind.toUpperCase()) +
-        " · " + esc(item.hint) + "</span></button>").join("");
+        '<button type="button" class="palette-item" data-index="' + index + '" data-active="' +
+          (index === this.paletteIndex) + '"><span>' + esc(item.label) + "</span><small>" +
+          esc(item.hint) + "</small></button>").join("");
       host.querySelectorAll("[data-index]").forEach((button) => {
         button.addEventListener("click", () => {
           this.paletteIndex = Number(button.dataset.index);
@@ -721,9 +935,8 @@
       const count = (this.paletteMatches || []).length;
       if (!count) return;
       this.paletteIndex = (this.paletteIndex + delta + count) % count;
-      this.renderPaletteResults(document.getElementById("palette-input").value);
-      const active = document.querySelector('.palette-item[data-active="true"]');
-      if (active) active.scrollIntoView({ block: "nearest" });
+      this.renderPalette(document.getElementById("palette-input").value);
+      document.querySelector('.palette-item[data-active="true"]')?.scrollIntoView({ block: "nearest" });
     },
 
     activatePalette() {
@@ -733,35 +946,56 @@
       item.action();
     },
 
+    openModal(html, options) {
+      const modal = document.getElementById("modal");
+      const panel = document.getElementById("modal-panel");
+      if (!modal || !panel) return;
+      panel.className = "modal-panel" + (options && options.wide ? " modal-wide" : "");
+      panel.innerHTML = html;
+      modal.hidden = false;
+      panel.querySelectorAll("[data-close]").forEach((button) => {
+        button.addEventListener("click", () => this.closeModal());
+      });
+      const field = panel.querySelector("input, textarea, select");
+      if (field) field.focus();
+    },
+
+    closeModal() {
+      const modal = document.getElementById("modal");
+      const panel = document.getElementById("modal-panel");
+      if (modal) modal.hidden = true;
+      if (panel) panel.innerHTML = "";
+    },
+
     toast(message, kind) {
       const host = document.getElementById("toasts");
+      if (!host) return;
       const node = document.createElement("div");
-      node.className = "toast " + (kind || "");
-      node.innerHTML = "<div><b>" + (kind === "error" ? "Error" : kind === "warn" ? "Notice" : "Done") +
-        "</b>" + esc(message) + "</div>";
+      node.className = "toast";
+      node.dataset.kind = kind || "ok";
+      node.innerHTML = "<strong>" + (kind === "error" ? "Error" : kind === "warn" ? "Notice" : "Done") +
+        "</strong>" + esc(message);
       host.appendChild(node);
       setTimeout(() => node.remove(), 6000);
     }
   };
 
-  function splitCommand(command) {
-    const argv = [];
-    let current = "";
-    let quote = "";
-    for (const character of command) {
-      if (quote) {
-        if (character === quote) quote = "";
-        else current += character;
-      } else if (character === '"' || character === "'") {
-        quote = character;
-      } else if (character === " ") {
-        if (current) { argv.push(current); current = ""; }
-      } else {
-        current += character;
-      }
-    }
-    if (current) argv.push(current);
-    return argv;
+  function friendly(failure) {
+    const code = (failure && failure.code) ||
+      (failure && failure.payload && failure.payload.error && failure.payload.error.code) || "";
+    const table = {
+      EXTERNAL_TRANSMISSION_BLOCKED: "Live retrieval is off. Turn it on in Settings, then try again.",
+      AGENT_LLM_FAILED: "The analysis gateway did not answer. Check the credential under Settings.",
+      GATEWAY_NOT_CONFIGURED: "No gateway credential is configured yet. Add one under Settings.",
+      EXTERNAL_LOOKUP_FAILED: "No public source answered. Try a different identifier or retry shortly.",
+      EPHEMERAL_SANDBOX_UNAVAILABLE: "No container runtime is available, so execution was refused rather than touching this machine.",
+      EVIDENCE_TOO_LARGE: "That object exceeds the 128 MiB evidence cap.",
+      CASE_TITLE_INVALID: "A case title is required.",
+      UNAUTHORIZED: "The session token is missing or expired."
+    };
+    if (table[code]) return table[code];
+    const message = failure && failure.message ? String(failure.message) : "That request could not be completed.";
+    return message.replace(/^VENICE_API_KEY is not set.*$/i, table.GATEWAY_NOT_CONFIGURED);
   }
 
   global.UIIICRDE = global.UIIICRDE || {};

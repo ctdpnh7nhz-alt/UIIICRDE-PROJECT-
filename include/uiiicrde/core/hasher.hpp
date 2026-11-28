@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — dual forensic digest (SHA-256 + BLAKE3) for every evidence object.
+// UIIICRDE v4.1 — dual forensic digest (SHA-256 + BLAKE3) for every evidence object.
 #pragma once
 
 #include <cstddef>

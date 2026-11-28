@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — authenticated API router shared by the WebView2 bridge and the
+// UIIICRDE v4.1 — authenticated API router shared by the WebView2 bridge and the
 // loopback HTTP server. Every /api/v1 route requires X-UIIICRDE-Token.
 #pragma once
 
@@ -35,6 +35,10 @@ class ApiRouter {
   HttpResponseData orchestrate(const Json& body);
   HttpResponseData agent_run(const Json& body);
   HttpResponseData agent_tools() const;
+  HttpResponseData gateway_settings() const;
+  HttpResponseData update_gateway(const HttpRequest& request);
+  HttpResponseData test_gateway() const;
+  HttpResponseData sweep(const std::string& case_id, const Json& body);
   HttpResponseData sandbox_exec(const Json& body);
   HttpResponseData store_secret(const Json& body);
   HttpResponseData list_secrets() const;

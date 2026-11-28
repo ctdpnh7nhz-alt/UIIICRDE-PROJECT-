@@ -90,12 +90,12 @@ bool WebViewHost::Initialize(HWND parent, const std::wstring& ui_directory,
             if (FAILED(result) || environment == nullptr) {
               MessageBoxW(parent_, L"The WebView2 Evergreen Runtime is not installed.\n"
                                    L"Install it from https://developer.microsoft.com/microsoft-edge/webview2/",
-                         L"UIIICRDE v4.0", MB_ICONERROR | MB_OK);
+                         L"UIIICRDE v4.1", MB_ICONERROR | MB_OK);
               return S_OK;
             }
             std::wstring attach_error;
             if (!AttachController(environment, &attach_error)) {
-              MessageBoxW(parent_, attach_error.c_str(), L"UIIICRDE v4.0", MB_ICONERROR | MB_OK);
+              MessageBoxW(parent_, attach_error.c_str(), L"UIIICRDE v4.1", MB_ICONERROR | MB_OK);
             }
             return S_OK;
           });
@@ -119,7 +119,7 @@ bool WebViewHost::AttachController(ICoreWebView2Environment* environment, std::w
           [this](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
             if (FAILED(result) || controller == nullptr) {
               MessageBoxW(parent_, L"The WebView2 controller could not be created.",
-                          L"UIIICRDE v4.0", MB_ICONERROR | MB_OK);
+                          L"UIIICRDE v4.1", MB_ICONERROR | MB_OK);
               return S_OK;
             }
             controller_ = controller;

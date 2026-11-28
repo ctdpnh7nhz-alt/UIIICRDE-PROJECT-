@@ -180,7 +180,7 @@ HttpResponse SocketHttpClient::send(const HttpRequestSpec& request) {
   head << request.method << ' ' << parsed.path << " HTTP/1.1\r\n";
   head << "Host: " << parsed.host << "\r\n";
   head << "Connection: close\r\n";
-  head << "User-Agent: UIIICRDE/4.0 (local-first forensic workstation)\r\n";
+  head << "User-Agent: UIIICRDE/4.1 (local-first forensic workstation)\r\n";
   bool has_content_type = false;
   for (const auto& header : request.headers) {
     if (lowercase(header.first) == "content-type") has_content_type = true;

@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cstdlib>
 #include <fstream>
+#include <set>
 #include <thread>
 
 #include "uiiicrde/core/crypto.hpp"
 #include "uiiicrde/core/paths.hpp"
 #include "uiiicrde/modules/governance_enforcer.hpp"
+#include "uiiicrde/modules/module_helpers.hpp"
 #include "uiiicrde/orchestrator/agent.hpp"
 #include "uiiicrde/orchestrator/ai_orchestrator.hpp"
 #include "uiiicrde/sandbox/case_sandbox.hpp"
@@ -29,6 +31,33 @@ std::vector<std::string> split_path(const std::string& path) {
   }
   if (!current.empty()) segments.push_back(current);
   return segments;
+}
+
+bool ends_with_ci(const std::string& value, const std::string& suffix) {
+  if (value.size() < suffix.size()) return false;
+  std::string tail = value.substr(value.size() - suffix.size());
+  std::transform(tail.begin(), tail.end(), tail.begin(),
+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return tail == suffix;
+}
+
+std::string sanitize_filename(std::string name) {
+  const std::size_t separator = name.find_last_of("/\\");
+  if (separator != std::string::npos) name.erase(0, separator + 1);
+  std::string clean;
+  for (const char character : name) {
+    const unsigned char code = static_cast<unsigned char>(character);
+    if (code < 0x20) continue;
+    if (character == ':' || character == '*' || character == '?' || character == '"' ||
+        character == '<' || character == '>' || character == '|') {
+      continue;
+    }
+    clean.push_back(character);
+  }
+  clean = modules::trim(clean);
+  if (clean.empty() || clean == "." || clean == "..") clean = "evidence.bin";
+  if (clean.size() > 160) clean.resize(160);
+  return clean;
 }
 
 std::string content_type_for(const std::filesystem::path& path) {
@@ -142,7 +171,13 @@ std::vector<EvidenceRef> ApiRouter::evidence_refs(const std::string& case_id) co
 }
 
 void ApiRouter::persist_findings(const std::string& case_id, const ModuleResult& result) {
+  std::set<std::string> existing;
+  for (const FindingRecord& record : database_.list_findings(case_id)) {
+    existing.insert(record.title + '\x1f' + record.value);
+  }
   for (const Finding& finding : result.findings) {
+    const std::string identity = finding.title + '\x1f' + finding.value;
+    if (!existing.insert(identity).second) continue;
     database_.insert_finding(case_id, 0, result.module_id, result.module_name,
                              std::string(to_string(finding.tier)), finding.title, finding.value,
                              finding.confidence,
@@ -211,9 +246,40 @@ HttpResponseData ApiRouter::ingest_evidence(const std::string& case_id,
                                    "supply {\"path\":\"...\"} or a binary body with "
                                    "X-UIIICRDE-Filename");
   }
+  std::string media_type = body.at("media_type").as_string_or("");
+  std::string original_name;
+  if (temporary.empty()) {
+    original_name = source.filename().string();
+  } else {
+    original_name = sanitize_filename(request.header("X-UIIICRDE-Filename"));
+    if (media_type.empty()) {
+      media_type = request.header("Content-Type");
+      const std::size_t terminator = media_type.find(';');
+      if (terminator != std::string::npos) media_type.resize(terminator);
+      media_type = modules::trim(media_type);
+    }
+    // A browser may declare a generic type; the bytes are authoritative.
+    const std::string detected = EvidenceIngestor::detect_media_type(source);
+    if (detected != "application/octet-stream" &&
+        (media_type.empty() || media_type == "application/octet-stream" ||
+         media_type == "text/plain")) {
+      media_type = detected;
+    } else if (media_type.empty() || media_type == "application/octet-stream") {
+      if (ends_with_ci(original_name, ".txt") || ends_with_ci(original_name, ".log") ||
+          ends_with_ci(original_name, ".md")) {
+        media_type = "text/plain";
+      } else if (ends_with_ci(original_name, ".csv")) {
+        media_type = "text/csv";
+      } else if (ends_with_ci(original_name, ".json")) {
+        media_type = "application/json";
+      } else if (ends_with_ci(original_name, ".eml")) {
+        media_type = "message/rfc822";
+      }
+    }
+  }
   const auto result = ingestor_.ingest(case_id, source, body.at("actor").as_string_or("analyst"),
-                                       body.at("media_type").as_string_or(""),
-                                       body.at("notes").as_string_or(""));
+                                       media_type, body.at("notes").as_string_or(""),
+                                       original_name);
   if (!temporary.empty()) {
     std::error_code ec;
     std::filesystem::remove(temporary, ec);
@@ -375,10 +441,185 @@ HttpResponseData ApiRouter::agent_tools() const {
   }
   Json body = Json::object();
   body["success"] = true;
-  body["provider"] = "venice-ai";
-  body["model"] = VeniceClient::default_model();
+  body["provider"] = "analysis-gateway";
   body["tools"] = tools;
   return HttpResponseData::json(200, body);
+}
+
+HttpResponseData ApiRouter::gateway_settings() const {
+  Json body = Json::object();
+  body["success"] = true;
+  body["configured"] = vault_.has_secret("VENICE_API_KEY");
+  body["endpoint"] = "api.venice.ai";
+  body["tls"] = true;
+  body["credential_storage"] = vault_.using_dpapi() ? "windows-dpapi" : "chacha20-hmac-0600";
+  body["capabilities"] = Json::object();
+  body["capabilities"]["web_retrieval"] = true;
+  body["capabilities"]["document_reading"] = true;
+  body["capabilities"]["isolated_terminal"] = true;
+  HttpClient* client = default_http_client();
+  body["transport"] = client == nullptr ? "unavailable" : client->transport_name();
+  return HttpResponseData::json(200, body);
+}
+
+HttpResponseData ApiRouter::update_gateway(const HttpRequest& request) {
+  const std::string actor = "ui-analyst";
+  if (request.method == "DELETE") {
+    std::string error;
+    if (!vault_.delete_secret("VENICE_API_KEY", &error)) {
+      return HttpResponseData::error(500, "CREDENTIAL_DELETE_FAILED", error);
+    }
+    database_.log_audit(actor, "GATEWAY_CREDENTIAL_REMOVED", "gateway", "vault", "-");
+    Json body = Json::object();
+    body["success"] = true;
+    body["configured"] = false;
+    return HttpResponseData::json(200, body);
+  }
+  const Json payload = request.json_body();
+  std::string credential = payload.at("credential").as_string_or("");
+  while (!credential.empty() && (credential.front() == ' ' || credential.front() == '\n' ||
+                                 credential.front() == '\r' || credential.front() == '\t')) {
+    credential.erase(credential.begin());
+  }
+  while (!credential.empty() && (credential.back() == ' ' || credential.back() == '\n' ||
+                                 credential.back() == '\r' || credential.back() == '\t')) {
+    credential.pop_back();
+  }
+  if (credential.size() < 16 || credential.size() > 512) {
+    return HttpResponseData::error(400, "CREDENTIAL_INVALID",
+                                   "the access credential must be 16-512 characters");
+  }
+  std::string error;
+  if (!vault_.store_secret("VENICE_API_KEY", credential, &error)) {
+    return HttpResponseData::error(500, "CREDENTIAL_STORE_FAILED", error);
+  }
+  credential.assign(credential.size(), '\0');
+  database_.log_audit(actor, "GATEWAY_CREDENTIAL_STORED", "gateway", "vault",
+                      crypto::to_hex(crypto::sha256("gateway-credential-stored")));
+  Json body = Json::object();
+  body["success"] = true;
+  body["configured"] = true;
+  return HttpResponseData::json(200, body);
+}
+
+HttpResponseData ApiRouter::test_gateway() const {
+  const auto key = vault_.load_secret("VENICE_API_KEY");
+  if (!key.has_value() || key->empty()) {
+    return HttpResponseData::error(409, "GATEWAY_NOT_CONFIGURED",
+                                   "add an access credential before testing the gateway");
+  }
+  HttpClient* client = default_http_client();
+  if (client == nullptr) {
+    return HttpResponseData::error(503, "GATEWAY_TRANSPORT_UNAVAILABLE",
+                                   "no HTTPS transport is available on this host");
+  }
+  HttpRequestSpec request;
+  request.url = VeniceClient::base_url() + "/models";
+  request.method = "GET";
+  request.timeout_ms = 20000;
+  request.headers = {{"Authorization", "Bearer " + *key},
+                     {"Accept", "application/json"},
+                     {"User-Agent", "UIIICRDE/4.1 (gateway check)"}};
+  const auto started = unix_millis_now();
+  const HttpResponse response = client->send(request);
+  Json body = Json::object();
+  body["success"] = response.ok;
+  body["status"] = response.status;
+  body["latency_ms"] = unix_millis_now() - started;
+  if (!response.ok) {
+    body["error"] = Json::object();
+    body["error"]["code"] = "GATEWAY_UNREACHABLE";
+    body["error"]["message"] = response.error.empty()
+                                    ? "gateway returned HTTP " + std::to_string(response.status)
+                                    : response.error;
+  }
+  database_.log_audit("ui-analyst", "GATEWAY_TEST", "gateway",
+                      response.ok ? "reachable" : "failed",
+                      std::to_string(response.status));
+  return HttpResponseData::json(response.ok ? 200 : 502, body);
+}
+
+HttpResponseData ApiRouter::sweep(const std::string& case_id, const Json& body) {
+  if (!case_exists(case_id)) {
+    return HttpResponseData::error(404, "CASE_NOT_FOUND", "no case with id " + case_id);
+  }
+  ModuleContext context;
+  context.case_id = case_id;
+  context.policy = policy_from_json(body.at("policy"));
+  context.actor = context.policy.authorized_by.empty() ? "ui-analyst" : context.policy.authorized_by;
+  context.database = &database_;
+  context.evidence = evidence_refs(case_id);
+  context.workspace = paths::case_workspace(case_id);
+  const SecretVault* vault = &vault_;
+  context.secret_lookup = [vault](const std::string& name) {
+    std::string error;
+    return vault->load_secret(name, &error);
+  };
+
+  Json findings = Json::array();
+  Json modules = Json::array();
+  int text_documents = 0;
+  int pdf_pages = 0;
+  int indicators = 0;
+  int documents = 0;
+  const int module_ids[] = {56, 60};
+  for (const int module_id : module_ids) {
+    const ModuleResult result = registry_.dispatch(module_id, context);
+    Json entry = Json::object();
+    entry["module_id"] = module_id;
+    entry["ok"] = result.success;
+    entry["findings"] = static_cast<std::int64_t>(result.findings.size());
+    entry["duration_ms"] = result.duration_ms;
+    if (!result.error.ok()) entry["error"] = result.error.code;
+    modules.push_back(entry);
+    if (!result.success) continue;
+    persist_findings(case_id, result);
+    for (const Finding& finding : result.findings) findings.push_back(finding.to_json());
+    if (module_id == 56) {
+      text_documents += static_cast<int>(result.meta.at("text_documents").as_int64(0));
+      pdf_pages += static_cast<int>(result.meta.at("pdf_pages").as_int64(0));
+      indicators += static_cast<int>(result.meta.at("indicator_total").as_int64(0));
+    }
+    if (module_id == 60) {
+      documents += static_cast<int>(result.meta.at("documents_parsed").as_int64(0));
+    }
+  }
+  if (!findings.empty()) {
+    database_.append_custody_event(case_id, 0, "LOCAL_SWEEP", context.actor,
+                                   "evidence=" + std::to_string(context.evidence.size()) +
+                                       " findings=" + std::to_string(findings.size()));
+  }
+
+  std::string narrative;
+  if (context.evidence.empty()) {
+    narrative = "This case has no evidence yet. Add a PDF, image or text file and I will read it, "
+                "classify the indicators and build the timeline.";
+  } else {
+    narrative = "I reviewed " + std::to_string(context.evidence.size()) + " evidence object" +
+                (context.evidence.size() == 1 ? "" : "s") + " on this workstation.";
+    if (!documents && !text_documents && !pdf_pages) {
+      narrative += " No text layer was recoverable yet; the objects are hashed, chained and ready "
+                   "for the isolated analysis terminal.";
+    } else {
+      narrative += " I recovered text from " + std::to_string(text_documents) + " document" +
+                   (text_documents == 1 ? "" : "s");
+      if (pdf_pages > 0) {
+        narrative += " (" + std::to_string(pdf_pages) + " PDF page" +
+                     (pdf_pages == 1 ? "" : "s") + ")";
+      }
+      narrative += " and classified " + std::to_string(indicators) + " indicators.";
+    }
+    narrative += " Every finding below keeps its provenance tier; external claims are only made "
+                 "after an explicit retrieval.";
+  }
+
+  Json response = Json::object();
+  response["success"] = true;
+  response["findings"] = findings;
+  response["modules"] = modules;
+  response["narrative"] = narrative;
+  response["evidence_count"] = static_cast<std::int64_t>(context.evidence.size());
+  return HttpResponseData::json(200, response);
 }
 
 HttpResponseData ApiRouter::agent_run(const Json& body) {
@@ -551,6 +792,9 @@ HttpResponseData ApiRouter::handle_api(const HttpRequest& request) {
         return dossier(case_id, request.json_body());
       }
       if (segments.size() == 5 && segments[4] == "findings") return findings(case_id);
+      if (segments.size() == 5 && segments[4] == "sweep" && request.method == "POST") {
+        return sweep(case_id, request.json_body());
+      }
     }
     if (segments.size() == 4 && segments[2] == "orchestrator" && segments[3] == "run") {
       return orchestrate(request.json_body());
@@ -567,6 +811,16 @@ HttpResponseData ApiRouter::handle_api(const HttpRequest& request) {
     if (segments.size() == 4 && segments[2] == "vault" && segments[3] == "secrets") {
       if (request.method == "GET") return list_secrets();
       if (request.method == "POST") return store_secret(request.json_body());
+    }
+    if (segments.size() == 4 && segments[2] == "settings" && segments[3] == "gateway") {
+      if (request.method == "GET") return gateway_settings();
+      if (request.method == "PUT" || request.method == "POST" || request.method == "DELETE") {
+        return update_gateway(request);
+      }
+    }
+    if (segments.size() == 5 && segments[2] == "settings" && segments[3] == "gateway" &&
+        segments[4] == "test" && request.method == "POST") {
+      return test_gateway();
     }
   }
   return HttpResponseData::error(404, "ROUTE_NOT_FOUND", "no API route matches " + request.path);

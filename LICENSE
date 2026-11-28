@@ -5,7 +5,7 @@ Copyright (c) 2026 UIIICRDE / Obsidian Labs. All rights reserved.
 Founder ID: AR-0427
 Lead Architect: Ryan / Mohamed El Karri
 Co-Developer: Moha / Mohamed El Makki
-Project: UIIICRDE v4.0 (Unidad Internacional de Inteligencia, Investigación,
+Project: UIIICRDE v4.1 (Unidad Internacional de Inteligencia, Investigación,
 Coordinación, Respuesta y Defensa Estratégica)
 
 This license governs the UIIICRDE software, source code, build scripts, schemas,
@@ -87,7 +87,7 @@ ACCEPT THIS LICENSE IN FULL. IF YOU DO NOT ACCEPT IT, DO NOT USE THE WORK.
 
 3.1 Attribution. Any distribution, publication of results, or public deployment
     must retain this license, the copyright notice, and a clear statement that
-    the Work is UIIICRDE v4.0 by Obsidian Labs (AR-0427).
+    the Work is UIIICRDE v4.1 by Obsidian Labs (AR-0427).
 
 3.2 Modifications. Modified versions must be clearly marked as modified, must
     not present themselves as the official UIIICRDE build, and must preserve

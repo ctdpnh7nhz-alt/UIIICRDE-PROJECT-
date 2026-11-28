@@ -1,4 +1,4 @@
-// UIIICRDE v4.0 — the 55-module intelligence bus contract.
+// UIIICRDE v4.1 — the 61-module intelligence bus contract.
 #pragma once
 
 #include <memory>

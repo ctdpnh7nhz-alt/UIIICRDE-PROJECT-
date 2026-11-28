@@ -1,4 +1,4 @@
-/* UIIICRDE v4.0 — transport bridge.
+/* UIIICRDE v4.1 — transport bridge.
    Two transports share one JSON contract:
    1. window.chrome.webview.postMessage (desktop host, in-process router, no port)
    2. fetch() against the authenticated loopback server (headless preview / CLI)
@@ -26,7 +26,6 @@
     baseUrl: "",
     pending: new Map(),
     sequence: 0,
-    handlers: new Map(),
 
     initialize() {
       const injected = global.__UIIICRDE_TOKEN__;
@@ -76,6 +75,7 @@
     async request(method, path, body, options) {
       const settings = options || {};
       if (!this.token) throw new ApiError(401, "UNAUTHORIZED", "no session token");
+      const timeout = settings.timeout || 30000;
       if (this.mode === "ipc") {
         const requestId = "r" + (++this.sequence).toString(36) + Date.now().toString(36);
         return new Promise((resolve, reject) => {
@@ -92,7 +92,7 @@
               this.pending.delete(requestId);
               reject(new ApiError(0, "IPC_TIMEOUT", "desktop bridge did not respond"));
             }
-          }, 30000);
+          }, timeout);
         });
       }
 
@@ -157,16 +157,18 @@
     custody(caseId) { return this.request("GET", "/api/v1/cases/" + encodeURIComponent(caseId) + "/custody"); },
     findings(caseId) { return this.request("GET", "/api/v1/cases/" + encodeURIComponent(caseId) + "/findings"); },
     review(caseId, payload) { return this.request("POST", "/api/v1/cases/" + encodeURIComponent(caseId) + "/review", payload); },
-    modules() { return this.request("GET", "/api/v1/modules"); },
     runModule(moduleId, payload) { return this.request("POST", "/api/v1/modules/" + moduleId + "/run", payload); },
-    orchestrate(payload) { return this.request("POST", "/api/v1/orchestrator/run", payload); },
-    agent(payload) { return this.request("POST", "/api/v1/agent/run", payload); },
-    agentTools() { return this.request("GET", "/api/v1/agent/tools"); },
+    agent(payload) { return this.request("POST", "/api/v1/agent/run", payload, { timeout: 300000 }); },
+    sweep(caseId, payload) { return this.request("POST", "/api/v1/cases/" + encodeURIComponent(caseId) + "/sweep", payload, { timeout: 180000 }); },
     sandbox(caseId, argv, timeoutMs) {
       return this.request("POST", "/api/v1/sandbox/exec", { case_id: caseId, argv, timeout_ms: timeoutMs || 10000 });
     },
-    listSecrets() { return this.request("GET", "/api/v1/vault/secrets"); },
-    storeSecret(name, value) { return this.request("POST", "/api/v1/vault/secrets", { name, value }); },
+    gateway() { return this.request("GET", "/api/v1/settings/gateway"); },
+    saveCredential(credential) {
+      return this.request("PUT", "/api/v1/settings/gateway", { credential });
+    },
+    removeCredential() { return this.request("DELETE", "/api/v1/settings/gateway"); },
+    testGateway() { return this.request("POST", "/api/v1/settings/gateway/test", {}, { timeout: 40000 }); },
     dossier(caseId) { return this.request("POST", "/api/v1/cases/" + encodeURIComponent(caseId) + "/dossier", {}); },
     audit(limit) { return this.request("GET", "/api/v1/audit", undefined, { query: "limit=" + (limit || 100) }); }
   };

@@ -422,11 +422,14 @@
       try {
         const payload = await Bridge.dossier(Store.state.activeCaseId);
         const result = payload.result || {};
-        const path = (result.meta && (result.meta.output_path || result.meta.dossier_path)) || "see result metadata";
+        const data = (result.findings && result.findings[0] && result.findings[0].data) || {};
+        const path = data.dossier_path || "see result metadata";
         this.toast("VerumSeal dossier sealed · " + path, "ok");
         this.inspectHtml("VerumSeal dossier",
           '<dl class="kv"><dt>Sealed path</dt><dd>' + esc(path) + "</dd>" +
-          "<dt>Findings</dt><dd>" + esc((result.findings || []).length) + "</dd>" +
+          "<dt>PDF bytes</dt><dd>" + esc(data.pdf_bytes || "—") + "</dd>" +
+          "<dt>PDF SHA-256</dt><dd>" + esc(data.pdf_sha256 || "—") + "</dd>" +
+          "<dt>PDF BLAKE3</dt><dd>" + esc(data.pdf_blake3 || "—") + "</dd>" +
           "<dt>Schema</dt><dd>verumseal/1</dd></dl>" +
           '<p class="hint" style="margin-top:10px">The PDF and .seal.json manifest are written inside the case workspace with dual SHA-256 and BLAKE3 digests.</p>');
       } catch (failure) {

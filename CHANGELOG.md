@@ -3,6 +3,39 @@
 All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
 versioning for the engine and dossier schema (`verumseal/1`).
 
+## [4.3.0] — 2026-11-28 — OBSIDIAN
+
+### Added
+
+- **Nine modules (72–80), 80 total.** `VisionDesk` sends a photograph to the Venice vision model and
+  files a structured scene inventory as a model hypothesis; `CarveLens` finds embedded objects and
+  appended payloads inside a container; `OfficeTrace` reads OOXML/ODF authorship, edit history, comments,
+  tracked changes and macro presence; `MailTrace` parses an .eml into its hop chain, authentication
+  verdicts, originating IPs and attachment hashes; `GeoTrack` summarises GPX/KML tracks and flags
+  impossible legs; `NameGuard` decodes punycode and folds Cyrillic/Greek confusables; `DbLens` inspects a
+  SQLite database read-only; `AddressSeal` validates base58check, bech32/bech32m and EIP-55 addresses;
+  `StegoTriage` runs an LSB chi-square test and a trailer/comment scan.
+- **Venice is the only model provider.** Vision is a content block on the same `chat/completions` call,
+  not a second vendor. `UIIICRDE_VENICE_VISION_MODEL` selects the model (`qwen3-vl-235b-a22b` default).
+  Eleven alternative AI vendors were removed from the connection catalogue.
+- **Keccak-256** alongside SHA3-256, sharing one sponge with a different domain byte, used for EIP-55.
+- `docs/COVERAGE.md`: all 149 sections and 1,978 links of the two public OSINT collections mapped to
+  built / provider / refused / out-of-scope. `docs/README.md`: documentation index.
+
+### Changed
+
+- Deep review now also runs `CarveLens` and `StegoTriage` (eight passes on a single photo).
+- Connection catalogue is 63 entries, 13 with working adapters.
+- Version 4.3.0 across binary, API, installer, package script and documentation; 72 tests in 25 suites.
+
+### Fixed
+
+- `GlazingGrid` (65) reported `EVIDENCE_REQUIRED` inside deep review because its success flag was never
+  set after a successful decode.
+- `POST /api/v1/tools/run` refused every evidence blob: the confinement root was the case workspace, but
+  blobs live in the content-addressed store. It now uses the storage root and the tool contract says so.
+- Deep-review narrative now reports how many passes completed instead of implying every pass ran.
+
 ## [4.2.0] — 2026-11-28 — OBSIDIAN
 
 ### Added

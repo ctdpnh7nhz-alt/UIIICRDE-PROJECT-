@@ -17,7 +17,7 @@ namespace uiiicrde {
 class ForensicDatabase;
 
 inline constexpr char kProductName[] = "UIIICRDE";
-inline constexpr char kProductVersion[] = "4.2.0";
+inline constexpr char kProductVersion[] = "4.3.0";
 inline constexpr char kProductCodename[] = "OBSIDIAN";
 inline constexpr char kDossierSchemaVersion[] = "verumseal/1";
 

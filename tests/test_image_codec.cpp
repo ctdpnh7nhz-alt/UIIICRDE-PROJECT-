@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — pixel decoder tests.
+// UIIICRDE v4.3 — pixel decoder tests.
 //
 // The JPEG fixture is a 128x128 baseline still; the PNG fixture is assembled in
 // the test from a stored (uncompressed) zlib stream so the expected RGB values

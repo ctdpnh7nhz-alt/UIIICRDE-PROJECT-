@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — the 71-module intelligence bus contract.
+// UIIICRDE v4.3 — the 80-module intelligence bus contract.
 #pragma once
 
 #include <memory>
@@ -95,6 +95,11 @@ void register_hardint_modules(class ModuleRegistry& registry);
 void register_legal_modules(class ModuleRegistry& registry);
 void register_imagery_modules(class ModuleRegistry& registry);
 void register_osint_extra_modules(class ModuleRegistry& registry);
+void register_vision_modules(class ModuleRegistry& registry);
+void register_artifact_modules(class ModuleRegistry& registry);
+void register_geo_name_modules(class ModuleRegistry& registry);
+void register_data_seal_modules(class ModuleRegistry& registry);
+void register_stego_modules(class ModuleRegistry& registry);
 void register_all_modules(class ModuleRegistry& registry);
 
 }  // namespace uiiicrde

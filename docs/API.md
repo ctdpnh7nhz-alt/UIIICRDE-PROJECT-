@@ -27,11 +27,11 @@ All responses set `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. 
 {
   "success": true,
   "product": "UIIICRDE",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "codename": "OBSIDIAN",
   "uptime_ms": 1204,
   "hardware_threads": 32,
-  "modules_registered": 61,
+  "modules_registered": 80,
   "locked_modules": [17, 22, 35, 43, 46],
   "local_only": true,
   "storage_root": "/home/analyst/.local/share/uiiicrde/storage",
@@ -221,7 +221,7 @@ the vault or the environment). It never returns a key value. Example fragment:
 ```json
 {
   "success": true,
-  "total": 74,
+  "total": 63,
   "wired": 13,
   "keyed_configured": 1,
   "missing_env_vars": ["WINDY_API_KEY", "OPENEYE_API_KEY"],
@@ -253,7 +253,7 @@ its purpose. The execution contract is returned with it:
   "success": true,
   "total": 18,
   "available": 3,
-  "contract": "argv only, no shell, evidence confined to the case workspace, bounded timeout, captured output hashed",
+  "contract": "argv only, no shell, working directory inside the evidence store, bounded timeout, captured output hashed",
   "tools": [
     { "id": "exiftool", "name": "ExifTool", "binary": "exiftool", "available": false,
       "category": "Metadata", "purpose": "Every tag, group and maker note in a file, as JSON.",
@@ -273,11 +273,19 @@ a missing binary and a path that escapes the case workspace. A non-zero exit is 
 with the captured stderr. Output is truncated for the response but its SHA-256 is always
 returned.
 
+`POST /api/v1/cases/{id}/sweep` also accepts an optional `module_ids` array. When present it runs
+exactly those module ids (1–80, locked ids still return 423), which is how the file, record and model
+modules are invoked one at a time:
+
+```json
+{ "module_ids": [72, 73, 75, 76, 77, 80], "policy": { "allow_external_transmission": false } }
+```
+
 ## Deep review
 
 `POST /api/v1/cases/{id}/deep-review` → `200` / `404`
 
-Runs modules 62, 64, 65, 66, 68 and 71 against every evidence object in the case, persists
+Runs modules 62, 64, 65, 66, 68, 71, 73 and 80 against every evidence object in the case, persists
 the findings through the same deduplicating ledger path as a sweep, and returns them with
 a narrative. The request body accepts the same `policy` object as `/sweep`; network
 modules are not included in this pass.

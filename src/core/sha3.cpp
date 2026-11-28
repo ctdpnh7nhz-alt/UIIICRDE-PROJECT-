@@ -57,7 +57,10 @@ void keccak_f1600(std::uint64_t* state) {
 
 }  // namespace
 
-std::array<std::uint8_t, 32> sha3_256(const void* data, std::size_t length) {
+namespace {
+
+std::array<std::uint8_t, 32> sponge256(const void* data, std::size_t length,
+                                      std::uint8_t domain_byte) {
   std::uint64_t state[25] = {};
   const std::uint8_t* bytes = static_cast<const std::uint8_t*>(data);
   std::size_t offset = 0;
@@ -74,7 +77,7 @@ std::array<std::uint8_t, 32> sha3_256(const void* data, std::size_t length) {
   std::array<std::uint8_t, kRate> final_block{};
   const std::size_t remaining = length - offset;
   if (remaining > 0) std::memcpy(final_block.data(), bytes + offset, remaining);
-  final_block[remaining] ^= 0x06;
+  final_block[remaining] ^= domain_byte;
   final_block[kRate - 1] ^= 0x80;
   for (std::size_t index = 0; index < kRate; ++index) {
     const std::size_t lane = index / 8;
@@ -89,8 +92,22 @@ std::array<std::uint8_t, 32> sha3_256(const void* data, std::size_t length) {
   return digest;
 }
 
+}  // namespace
+
+std::array<std::uint8_t, 32> sha3_256(const void* data, std::size_t length) {
+  return sponge256(data, length, 0x06);
+}
+
 std::array<std::uint8_t, 32> sha3_256(std::string_view text) {
   return sha3_256(text.data(), text.size());
+}
+
+std::array<std::uint8_t, 32> keccak256(const void* data, std::size_t length) {
+  return sponge256(data, length, 0x01);
+}
+
+std::array<std::uint8_t, 32> keccak256(std::string_view text) {
+  return keccak256(text.data(), text.size());
 }
 
 }  // namespace uiiicrde::crypto

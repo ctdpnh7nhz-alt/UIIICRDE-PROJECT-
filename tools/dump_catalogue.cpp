@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — renders the connection and laboratory-tool catalogues as
+// UIIICRDE v4.3 — renders the connection and laboratory-tool catalogues as
 // Markdown straight from the same tables the server serves. Run it after editing
 // the tables so the documentation cannot drift from the code:
 //

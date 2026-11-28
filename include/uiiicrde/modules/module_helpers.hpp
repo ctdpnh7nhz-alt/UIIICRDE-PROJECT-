@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — shared, deterministic helpers used by the 71 modules.
+// UIIICRDE v4.3 — shared, deterministic helpers used by the 80 modules.
 #pragma once
 
 #include <cstdint>

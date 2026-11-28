@@ -1,6 +1,6 @@
 # Intelligence catalogue
 
-71 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
+80 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
 perform the documented deterministic analysis locally and honestly report the missing corpus/model instead of
 fabricating output. `LOCKED` modules can never execute.
 
@@ -142,3 +142,24 @@ deterministic unless the row says otherwise.
 | 69 | OnionSeal | CYBINT | FUNCTIONAL | DIRECT | RFC 4648 base32 + SHA3-256 over ".onion checksum" + public key + version; v2 legacy detection; typo detection; no network |
 | 70 | DorkForge | SOCMINT | FUNCTIONAL | DIRECT | Indicator extraction and ten fixed query templates across Google, Bing, DuckDuckGo, Yandex, Brave, GitHub code, Wayback, urlscan and paste mirrors |
 | 71 | ChronoWeave | GEOINT | FUNCTIONAL | DIRECT + HYPOTHESIS | EXIF DateTimeOriginal/DateTime, PDF CreationDate/ModDate and filename dates normalised to UTC, sorted, with same-file clock conflicts flagged |
+
+## File, record and model modules — 72–80
+
+Added in 4.3. These answer the questions that arrive *after* the photograph: what else is
+inside this file, who wrote this document, where did this email really come from, is this
+address real, what does the model see. Module 72 is the only module that talks to a model,
+and it uses the single provider this project supports: Venice.
+
+| ID | Module | Discipline | Status | Primary tier | Implementation |
+|----|--------|-----------|--------|--------------|----------------|
+| 72 | VisionDesk | MASINT | PARTIAL | HYPOTHESIS | Venice `chat/completions` with `image_url` base64 data URL and a vision model (`qwen3-vl-235b-a22b` by default); strict JSON scene inventory; identity-blind prompt; raw text retained. Needs a key and the per-run network opt-in |
+| 73 | CarveLens | CYBINT | FUNCTIONAL | DIRECT + HYPOTHESIS | Magic-signature scan for JPEG/PNG/PDF/ZIP/GZIP/7z/RAR/SQLite/ELF/OLE2/RIFF; embedded-object offsets; end-marker (EOI/IEND/%%EOF/EOCD) trailer extraction with entropy and SHA-256 |
+| 74 | OfficeTrace | LEGAL | FUNCTIONAL | DIRECT + HYPOTHESIS | ZIP central-directory walk, in-tree inflate, `docProps/core.xml`, `docProps/app.xml` and ODF `meta.xml` field extraction; author, last-modified-by, timestamps, revision, company, application; comment and tracked-change counts; `vbaProject.bin` detection |
+| 75 | MailTrace | CYBINT | FUNCTIONAL | DIRECT + HYPOTHESIS | RFC 5322 header unfolding, Received-chain walk with IPv4 extraction, Authentication-Results SPF/DKIM/DMARC verdicts, X-Originating-IP, From/Return-Path domain mismatch, MIME attachment decode with SHA-256 |
+| 76 | GeoTrack | GEOINT | FUNCTIONAL | DIRECT + HYPOTHESIS | GPX `trkpt`/`wpt` and KML `coordinates` parse; haversine distance, duration, average and peak speed, bounding box; legs faster than 900 km/h flagged |
+| 77 | NameGuard | CYBINT | FUNCTIONAL | HYPOTHESIS | RFC 3492 punycode decode, Cyrillic/Greek confusable fold to a Latin skeleton, mixed-script detection, Levenshtein distance to 21 protected brand names |
+| 78 | DbLens | HARDINT | FUNCTIONAL | DIRECT | SQLite read-only open, `sqlite_master` inventory, per-table row counts, `page_size`/`page_count`/`freelist_count`, schema SHA-256, `quick_check`; never writes |
+| 79 | AddressSeal | FININT | FUNCTIONAL | DIRECT | base58check (double SHA-256) for bitcoin P2PKH/P2SH and tron, bech32/bech32m polymod for segwit, EIP-55 keccak256 case checksum for ethereum; no wallet, no transaction construction |
+| 80 | StegoTriage | CYBINT | FUNCTIONAL | DIRECT + HYPOTHESIS | Per-channel LSB chi-square pair test (127 df), end-marker trailer hash, JPEG COM/APPn segment scan, PNG tEXt/iTXt/zTXt chunk scan |
+
+Every one of these is local and deterministic except 72. None of them resolves a person.

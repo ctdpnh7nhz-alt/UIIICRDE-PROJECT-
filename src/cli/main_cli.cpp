@@ -26,8 +26,8 @@ using namespace uiiicrde;
 
 void print_usage() {
   std::cout
-      << "UIIICRDE v4.2 - local-first forensic workstation CLI\n\n"
-      << "  --self-check-governance       verify 71 modules, status counts and HTTP 423 locks\n"
+      << "UIIICRDE v4.3 - local-first forensic workstation CLI\n\n"
+      << "  --self-check-governance       verify 80 modules, status counts and HTTP 423 locks\n"
       << "  --list-modules                print the module catalogue as JSON\n"
       << "  --serve [--port N] [--bind A]  start the authenticated loopback API and UI\n"
       << "  --create-case TITLE           create a case and print its id\n"
@@ -55,21 +55,21 @@ int self_check_governance() {
   const auto descriptors = engine.registry.list_all();
   const auto counts = engine.registry.status_counts();
   int failures = 0;
-  if (descriptors.size() != 71) {
-    std::cerr << "FAIL: registry has " << descriptors.size() << " modules, expected 71\n";
+  if (descriptors.size() != 80) {
+    std::cerr << "FAIL: registry has " << descriptors.size() << " modules, expected 80\n";
     ++failures;
   }
-  for (int id = 1; id <= 71; ++id) {
+  for (int id = 1; id <= 80; ++id) {
     if (!engine.registry.has(id)) {
       std::cerr << "FAIL: module " << id << " missing\n";
       ++failures;
     }
   }
-  if (counts.at(ModuleStatus::Functional) != 44) {
-    std::cerr << "FAIL: FUNCTIONAL count " << counts.at(ModuleStatus::Functional) << " != 44\n";
+  if (counts.at(ModuleStatus::Functional) != 52) {
+    std::cerr << "FAIL: FUNCTIONAL count " << counts.at(ModuleStatus::Functional) << " != 52\n";
     ++failures;
   }
-  if (counts.at(ModuleStatus::Partial) != 22) {
+  if (counts.at(ModuleStatus::Partial) != 23) {
     std::cerr << "FAIL: PARTIAL count " << counts.at(ModuleStatus::Partial) << " != 22\n";
     ++failures;
   }
@@ -91,8 +91,11 @@ int self_check_governance() {
     }
   }
   if (failures == 0) {
-    std::cout << "GOVERNANCE SELF-CHECK PASSED: 71 modules, 44 functional, 22 partial, "
-                 "5 locked at HTTP 423, no bypass honoured.\n";
+    std::cout << "GOVERNANCE SELF-CHECK PASSED: " << descriptors.size() << " modules, "
+              << counts.at(ModuleStatus::Functional) << " functional, "
+              << counts.at(ModuleStatus::Partial) << " partial, "
+              << counts.at(ModuleStatus::LockedHttp423)
+              << " locked at HTTP 423, no bypass honoured.\n";
   }
   return failures == 0 ? 0 : 1;
 }

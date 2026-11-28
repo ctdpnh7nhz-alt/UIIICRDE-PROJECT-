@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — deep-evidence imagery modules 62-68.
+// UIIICRDE v4.3 — deep-evidence imagery modules 62-68.
 //
 // These modules exist for one situation: an analyst has a photograph and almost
 // nothing else. Every number below is measured from decoded pixels, EXIF or a
@@ -423,7 +423,7 @@ HttpOutcome http_get(const std::string& url, const std::vector<std::pair<std::st
   request.method = "GET";
   request.timeout_ms = timeout_ms;
   request.headers = headers;
-  request.headers.emplace_back("User-Agent", "UIIICRDE/4.2 (local forensic workstation)");
+  request.headers.emplace_back("User-Agent", "UIIICRDE/4.3 (local forensic workstation)");
   request.headers.emplace_back("Accept", "application/json");
   const HttpResponse response = client->send(request);
   outcome.ok = response.ok;

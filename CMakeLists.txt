@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(UIIICRDE
-  VERSION 4.2.0
-  DESCRIPTION "UIIICRDE v4.2 local-first forensic OSINT/GEOINT/MASINT workstation"
+  VERSION 4.3.0
+  DESCRIPTION "UIIICRDE v4.3 local-first forensic OSINT/GEOINT/MASINT workstation"
   LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -85,6 +85,11 @@ add_library(uiiicrde_core STATIC
   src/modules/osint.cpp
   src/modules/imagery.cpp
   src/modules/osint_extra.cpp
+  src/modules/vision.cpp
+  src/modules/artifacts.cpp
+  src/modules/geo_name.cpp
+  src/modules/data_seal.cpp
+  src/modules/stego.cpp
   src/providers/provider_catalog.cpp
   src/tools/tool_bridge.cpp
   src/sandbox/case_sandbox.cpp

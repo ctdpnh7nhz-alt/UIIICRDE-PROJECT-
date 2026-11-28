@@ -245,6 +245,11 @@ void register_all_modules(ModuleRegistry& registry) {
   register_osint_modules(registry);
   register_imagery_modules(registry);
   register_osint_extra_modules(registry);
+  register_vision_modules(registry);
+  register_artifact_modules(registry);
+  register_geo_name_modules(registry);
+  register_data_seal_modules(registry);
+  register_stego_modules(registry);
 }
 
 }  // namespace uiiicrde

@@ -27,18 +27,7 @@ No key value ever appears in this file, in a case, in a report or in the interfa
 | Public cameras | TrafficLand | Licensed traffic-camera frames for major road networks. | `TRAFFICLAND_KEY`, `TRAFFICLAND_SYSTEM` | paid | link only |
 | Public cameras | INRIX | Traffic camera and flow data for corridor analysis. | `INRIX_APP_ID`, `INRIX_HASH_TOKEN` | paid | link only |
 | Public cameras | State DOT camera feeds | Official transport-department camera indexes published as open data; no key. | none (keyless) | keyless | link only |
-| Vision & documents | Analysis model gateway | Runs the investigator's reasoning turns and reads images when a vision model is set. | `VENICE_API_KEY` | paid | adapter built |
-| Vision & documents | OpenRouter | One key for many vision and text models; useful for cost/quality comparison. | `OPENROUTER_API_KEY` | paid | link only |
-| Vision & documents | Google Gemini API | Free-tier multimodal model, strong on scene description and OCR. | `GEMINI_API_KEY` | free tier | link only |
-| Vision & documents | Groq | Very fast inference for open models; good for bulk frame triage. | `GROQ_API_KEY` | free tier | link only |
-| Vision & documents | Mistral | European-hosted vision and document models with per-token billing. | `MISTRAL_API_KEY` | paid | link only |
-| Vision & documents | DeepSeek | Low-cost vision and text models, OpenAI-compatible request shape. | `DEEPSEEK_API_KEY` | paid | link only |
-| Vision & documents | Replicate | Run specialised open models (super-resolution, segmentation) per call. | `REPLICATE_API_TOKEN` | paid | link only |
-| Vision & documents | Hugging Face Inference | Open model endpoints for captioning, detection and OCR. | `HUGGINGFACE_TOKEN` | free tier | link only |
-| Vision & documents | Google Cloud Vision | Label, landmark and OCR detection at roughly $1.50 per 1,000 images. | `GOOGLE_APPLICATION_CREDENTIALS` | paid | link only |
-| Vision & documents | AWS Rekognition | Object, scene and text detection at roughly $1 per 1,000 images. | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | paid | link only |
-| Vision & documents | Roboflow | Hosted object-detection models for vehicles, clothing, weapons and PPE. | `ROBOFLOW_API_KEY` | free tier | link only |
-| Vision & documents | Mistral Document AI | Structured extraction from scanned pages, forms and tables. | `MISTRAL_API_KEY` | paid | link only |
+| Vision & documents | Analysis model gateway | Runs the investigator's reasoning turns and reads images when a vision model is set. | `VENICE_API_KEY` | usage-based | adapter built |
 | Search & archives | Brave Search API | Independent web index for corroborating a claim or a screen name. | `BRAVE_SEARCH_API_KEY` | free tier | link only |
 | Search & archives | SerpAPI | Search-engine result pages as JSON, including image reverse matches. | `SERPAPI_KEY` | paid | link only |
 | Search & archives | Google Programmable Search | Restricted web search over a configured index. | `GOOGLE_SEARCH_API_KEY`, `GOOGLE_SEARCH_ENGINE_ID` | free tier | link only |

@@ -100,7 +100,7 @@ next — every one of which can be challenged and re-checked in court.
 
 ## Connections
 
-`docs/PROVIDERS.md` is the complete list: about seventy sources, what each is for, the
+`docs/PROVIDERS.md` is the complete list: 63 sources, what each is for, the
 environment variable its key belongs in, roughly what it costs, and whether this build
 already contains the adapter. Nothing is contacted until live retrieval is switched on
 for the session.
@@ -146,3 +146,24 @@ five hard-locked modules return HTTP 423 at the request boundary.
 - EXIF timestamps are a camera clock, not a fact. The workstation treats them as UTC
   and flags the assumption in the finding.
 - A shadow reading is one clue. It narrows a latitude band; it does not give an address.
+
+## The model, and the only model
+
+There is exactly one model provider in this build: **Venice**. One key, one endpoint, one bill.
+
+Vision is not a separate service. When module 72 (`VisionDesk`) runs, it sends the photograph inside the
+same `chat/completions` request the chat investigator already uses, as a base64 `image_url` block, and asks
+for a fixed JSON inventory: room type, objects, clothing (colour and material only, never a person), window
+construction, view through the opening, light direction and quality, visible text and brands, and what the
+model is unsure about. The prompt forbids identifying or naming anyone, and the answer is stored as one
+`MODEL_HYPOTHESIS` finding per section with the model name, the prompt version and the raw text attached.
+
+What that buys you: a second pair of eyes that never gets tired and never claims certainty, on a photo where
+you have nothing else. What it does not buy you: a measurement. If the model says "radiator, white, under the
+window", that is a lead to check against the pixel census and your own eyes, not a fact. If it says "the
+person appears to be a woman in her twenties", the workstation drops that sentence — the prompt asks for
+clothing, posture and activity only — and the refusal is enforced again in `docs/CAPABILITIES.md` and in the
+governance layer.
+
+Vision costs money per call. Module 72 is `PARTIAL` for that reason: it needs an armed session, a key and a
+network, and it fails with a plain message when any of the three is missing. No other module needs a model.

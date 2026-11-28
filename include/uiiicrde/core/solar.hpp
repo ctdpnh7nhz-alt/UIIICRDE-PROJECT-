@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — NOAA solar position, shared by the GEOINT and imagery
+// UIIICRDE v4.3 — NOAA solar position, shared by the GEOINT and imagery
 // modules. One implementation, used by both, so a shadow measurement and a
 // scene-light reconstruction can never disagree about where the sun was.
 #pragma once

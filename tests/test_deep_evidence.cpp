@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — solar geometry, connection catalogue and laboratory bridge.
+// UIIICRDE v4.3 — solar geometry, connection catalogue and laboratory bridge.
 #include <gtest/gtest.h>
 
 #include <algorithm>

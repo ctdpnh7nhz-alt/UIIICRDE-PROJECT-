@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — in-tree pixel decoders for the two containers that actually
+// UIIICRDE v4.3 — in-tree pixel decoders for the two containers that actually
 // arrive from the field: baseline JPEG (phone/camera stills) and PNG
 // (screenshots, exports, chat attachments).
 //

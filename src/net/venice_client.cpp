@@ -23,6 +23,10 @@ std::string VeniceClient::default_model() {
   return env_or("UIIICRDE_VENICE_MODEL", "e2ee-deepseek-v4-1-flash-1017-abliterated");
 }
 
+std::string VeniceClient::vision_model() {
+  return env_or("UIIICRDE_VENICE_VISION_MODEL", "qwen3-vl-235b-a22b");
+}
+
 Json VeniceClient::venice_parameters(const Json& options) {
   Json parameters = Json::object();
   parameters["enable_web_search"] = options.at("web_search").as_string_or("auto");

@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — registry of all 71 intelligence modules.
+// UIIICRDE v4.3 — registry of all 80 intelligence modules.
 #pragma once
 
 #include <cstddef>

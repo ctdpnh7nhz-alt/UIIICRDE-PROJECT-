@@ -50,6 +50,9 @@ class VeniceClient {
   static std::string base_url();
   static std::string endpoint();
   static std::string default_model();
+  // Venice is the only model provider; vision runs on the same endpoint with
+  // multimodal message content. Override with UIIICRDE_VENICE_VISION_MODEL.
+  static std::string vision_model();
   static Json venice_parameters(const Json& options);
   std::string resolve_key(std::string* error) const;
 

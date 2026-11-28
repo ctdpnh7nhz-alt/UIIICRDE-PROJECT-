@@ -521,7 +521,7 @@ HttpResponseData ApiRouter::test_gateway() const {
   request.timeout_ms = 20000;
   request.headers = {{"Authorization", "Bearer " + *key},
                      {"Accept", "application/json"},
-                     {"User-Agent", "UIIICRDE/4.1 (gateway check)"}};
+                     {"User-Agent", "UIIICRDE/4.3 (gateway check)"}};
   const auto started = unix_millis_now();
   const HttpResponse response = client->send(request);
   Json body = Json::object();
@@ -566,8 +566,15 @@ HttpResponseData ApiRouter::sweep(const std::string& case_id, const Json& body) 
   int documents = 0;
   int succeeded = 0;
   const std::string mode = body.at("mode").as_string_or("standard");
-  const std::vector<int> module_ids = mode == "deep" ? std::vector<int>{62, 64, 65, 66, 68, 71}
-                                                      : std::vector<int>{56, 60};
+  std::vector<int> module_ids;
+  for (const Json& value : body.at("module_ids").items()) {
+    const int id = static_cast<int>(value.as_int64(0));
+    if (id >= 1 && id <= 80) module_ids.push_back(id);
+  }
+  if (module_ids.empty()) {
+    module_ids = mode == "deep" ? std::vector<int>{62, 64, 65, 66, 68, 71, 73, 80}
+                                 : std::vector<int>{56, 60};
+  }
   for (const int module_id : module_ids) {
     const ModuleResult result = registry_.dispatch(module_id, context);
     Json entry = Json::object();

@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — offline .onion address validation.
+// UIIICRDE v4.3 — offline .onion address validation.
 //
 // Dark-web evidence usually arrives as text: a chat log, a seized note, a pasted
 // link. Before anything else the address itself has to be checked, because a

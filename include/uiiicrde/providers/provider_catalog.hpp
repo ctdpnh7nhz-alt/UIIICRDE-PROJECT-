@@ -1,4 +1,4 @@
-// UIIICRDE v4.2 — the connection catalogue.
+// UIIICRDE v4.3 — the connection catalogue.
 //
 // Every external source the workstation can use is declared here exactly once:
 // what it is for, in plain words, the environment variable its key belongs in,

@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  Installs UIIICRDE v4.2 on Windows.
+  Installs UIIICRDE v4.3 on Windows.
 .DESCRIPTION
   Builds from this source tree (or uses an existing build), installs into
   %LOCALAPPDATA%\UIIICRDE, adds Start-menu and desktop shortcuts, and runs the
@@ -20,7 +20,7 @@ $root = $PSScriptRoot
 $installDir = Join-Path $env:LOCALAPPDATA "UIIICRDE"
 $buildDir = Join-Path $root "build\windows-install"
 
-Write-Host "== UIIICRDE v4.2 installer ==" -ForegroundColor Cyan
+Write-Host "== UIIICRDE v4.3 installer ==" -ForegroundColor Cyan
 foreach ($tool in @("cmake", "ninja")) {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
     throw "$tool is required. Install CMake 3.28+ and Ninja, then rerun."
@@ -62,12 +62,12 @@ $shell = New-Object -ComObject WScript.Shell
 $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\UIIICRDE"
 New-Item -ItemType Directory -Force -Path $startMenu | Out-Null
 if (Test-Path (Join-Path $installDir "UIIICRDE_v4.exe")) {
-  $shortcut = $shell.CreateShortcut((Join-Path $startMenu "UIIICRDE v4.2.lnk"))
+  $shortcut = $shell.CreateShortcut((Join-Path $startMenu "UIIICRDE v4.3.lnk"))
   $shortcut.TargetPath = Join-Path $installDir "UIIICRDE_v4.exe"
   $shortcut.WorkingDirectory = $installDir
-  $shortcut.Description = "UIIICRDE v4.2 forensic workstation"
+  $shortcut.Description = "UIIICRDE v4.3 forensic workstation"
   $shortcut.Save()
-  $desktop = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "UIIICRDE v4.2.lnk"))
+  $desktop = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "UIIICRDE v4.3.lnk"))
   $desktop.TargetPath = Join-Path $installDir "UIIICRDE_v4.exe"
   $desktop.WorkingDirectory = $installDir
   $desktop.Save()

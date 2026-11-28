@@ -12,7 +12,9 @@
 #include "uiiicrde/modules/module_helpers.hpp"
 #include "uiiicrde/orchestrator/agent.hpp"
 #include "uiiicrde/orchestrator/ai_orchestrator.hpp"
+#include "uiiicrde/providers/provider_catalog.hpp"
 #include "uiiicrde/sandbox/case_sandbox.hpp"
+#include "uiiicrde/tools/tool_bridge.hpp"
 #include "uiiicrde/vault/auth_manager.hpp"
 
 namespace uiiicrde {
@@ -562,7 +564,10 @@ HttpResponseData ApiRouter::sweep(const std::string& case_id, const Json& body) 
   int pdf_pages = 0;
   int indicators = 0;
   int documents = 0;
-  const int module_ids[] = {56, 60};
+  int succeeded = 0;
+  const std::string mode = body.at("mode").as_string_or("standard");
+  const std::vector<int> module_ids = mode == "deep" ? std::vector<int>{62, 64, 65, 66, 68, 71}
+                                                      : std::vector<int>{56, 60};
   for (const int module_id : module_ids) {
     const ModuleResult result = registry_.dispatch(module_id, context);
     Json entry = Json::object();
@@ -572,6 +577,7 @@ HttpResponseData ApiRouter::sweep(const std::string& case_id, const Json& body) 
     entry["duration_ms"] = result.duration_ms;
     if (!result.error.ok()) entry["error"] = result.error.code;
     modules.push_back(entry);
+    if (result.success) ++succeeded;
     if (!result.success) continue;
     persist_findings(case_id, result);
     for (const Finding& finding : result.findings) findings.push_back(finding.to_json());
@@ -611,6 +617,15 @@ HttpResponseData ApiRouter::sweep(const std::string& case_id, const Json& body) 
     }
     narrative += " Every finding below keeps its provenance tier; external claims are only made "
                  "after an explicit retrieval.";
+  }
+
+  if (mode == "deep" && !context.evidence.empty()) {
+    narrative = "Deep evidence pass on " + std::to_string(context.evidence.size()) + " object" +
+                (context.evidence.size() == 1 ? "" : "s") + ": " +
+                std::to_string(succeeded) + " of " + std::to_string(module_ids.size()) +
+                " passes completed and " + std::to_string(findings.size()) +
+                " findings were added. Passes that need a date, a coordinate or an installed "
+                "tool report why they stopped instead of guessing.";
   }
 
   Json response = Json::object();
@@ -765,6 +780,57 @@ HttpResponseData ApiRouter::handle_api(const HttpRequest& request) {
       if (request.method == "POST") return create_case(request.json_body());
     }
     if (segments.size() == 3 && segments[2] == "audit") return audit(request);
+    if (segments.size() == 3 && segments[2] == "providers") {
+      const SecretVault* vault = &vault_;
+      const auto is_configured = [vault](const std::string& name) {
+        std::string error;
+        if (vault->has_secret(name)) return true;
+        const char* environment = std::getenv(name.c_str());
+        return environment != nullptr && *environment != '\0';
+      };
+      Json body = provider_catalogue_json(is_configured);
+      body["success"] = true;
+      return HttpResponseData::json(200, body);
+    }
+    if (segments.size() == 3 && segments[2] == "tools" && request.method == "GET") {
+      Json body = lab_tool_catalogue_json();
+      body["success"] = true;
+      return HttpResponseData::json(200, body);
+    }
+    if (segments.size() == 4 && segments[2] == "tools" && segments[3] == "run" &&
+        request.method == "POST") {
+      const Json body = request.json_body();
+      const std::string case_id = body.at("case_id").as_string_or("");
+      if (!case_exists(case_id)) {
+        return HttpResponseData::error(404, "CASE_NOT_FOUND", "no case with id " + case_id);
+      }
+      const std::vector<EvidenceRef> evidence = evidence_refs(case_id);
+      if (evidence.empty()) {
+        return HttpResponseData::error(400, "EVIDENCE_REQUIRED", "this case has no evidence yet");
+      }
+      const std::int64_t evidence_id = body.at("evidence_id").as_int64(0);
+      const EvidenceRef* chosen = nullptr;
+      for (const EvidenceRef& reference : evidence) {
+        if (reference.id == evidence_id) chosen = &reference;
+      }
+      if (chosen == nullptr) chosen = &evidence.front();
+      const int timeout_ms = static_cast<int>(body.at("timeout_ms").as_int64(20000));
+      std::string error;
+      // Evidence blobs live in the content-addressed store, not inside the case
+      // workspace, so the confinement root is the store itself.
+      const auto result = run_lab_tool(body.at("tool").as_string_or(""), chosen->blob_path,
+                                       paths::storage_root(), timeout_ms, &error);
+      if (!result.has_value()) {
+        return HttpResponseData::error(400, "LAB_TOOL_REFUSED", error);
+      }
+      Json response = Json::object();
+      response["success"] = result->ok;
+      response["evidence"] = chosen->to_json();
+      response["result"] = result->to_json();
+      database_.log_audit("ui-analyst", "LAB_TOOL_RUN", body.at("tool").as_string_or(""),
+                          case_id, result->stdout_sha256);
+      return HttpResponseData::json(result->ok ? 200 : 422, response);
+    }
     if (segments.size() >= 3 && segments[2] == "modules" && segments.size() == 5 &&
         segments[4] == "run" && request.method == "POST") {
       return run_module(std::atoi(segments[3].c_str()), request.json_body());
@@ -794,6 +860,11 @@ HttpResponseData ApiRouter::handle_api(const HttpRequest& request) {
       if (segments.size() == 5 && segments[4] == "findings") return findings(case_id);
       if (segments.size() == 5 && segments[4] == "sweep" && request.method == "POST") {
         return sweep(case_id, request.json_body());
+      }
+      if (segments.size() == 5 && segments[4] == "deep-review" && request.method == "POST") {
+        Json body = request.json_body();
+        body["mode"] = "deep";
+        return sweep(case_id, body);
       }
     }
     if (segments.size() == 4 && segments[2] == "orchestrator" && segments[3] == "run") {

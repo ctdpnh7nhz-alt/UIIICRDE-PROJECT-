@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(UIIICRDE
-  VERSION 4.1.0
-  DESCRIPTION "UIIICRDE v4.1 local-first forensic OSINT/GEOINT/MASINT workstation"
+  VERSION 4.2.0
+  DESCRIPTION "UIIICRDE v4.2 local-first forensic OSINT/GEOINT/MASINT workstation"
   LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -57,6 +57,10 @@ add_library(uiiicrde_core STATIC
   src/core/paths.cpp
   src/core/dsp.cpp
   src/core/imaging.cpp
+  src/core/image_codec.cpp
+  src/core/solar.cpp
+  src/core/sha3.cpp
+  src/core/onion.cpp
   src/core/inflate.cpp
   src/core/pdf_text.cpp
   src/core/thread_pool.cpp
@@ -79,6 +83,10 @@ add_library(uiiicrde_core STATIC
   src/modules/hardint.cpp
   src/modules/legal.cpp
   src/modules/osint.cpp
+  src/modules/imagery.cpp
+  src/modules/osint_extra.cpp
+  src/providers/provider_catalog.cpp
+  src/tools/tool_bridge.cpp
   src/sandbox/case_sandbox.cpp
   src/sandbox/ephemeral_env.cpp
   src/orchestrator/untrusted_evidence.cpp
@@ -121,6 +129,11 @@ endif()
 if(UIIICRDE_BUILD_CLI AND NOT WIN32)
   add_executable(uiiicrde_verify_crypto tools/verify_crypto.cpp)
   target_link_libraries(uiiicrde_verify_crypto PRIVATE uiiicrde_core)
+
+  # Documentation generator: keeps PROVIDERS.md and LAB_TOOLS.md in step with
+  # the tables the server actually serves.
+  add_executable(uiiicrde_catalogue tools/dump_catalogue.cpp)
+  target_link_libraries(uiiicrde_catalogue PRIVATE uiiicrde_core)
 endif()
 
 # ---- Windows Win32 + WebView2 desktop host (UIIICRDE_v4.exe) ------------------

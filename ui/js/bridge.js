@@ -163,6 +163,13 @@
     sandbox(caseId, argv, timeoutMs) {
       return this.request("POST", "/api/v1/sandbox/exec", { case_id: caseId, argv, timeout_ms: timeoutMs || 10000 });
     },
+    providers() { return this.request("GET", "/api/v1/providers"); },
+    labTools() { return this.request("GET", "/api/v1/tools"); },
+    runLabTool(payload) { return this.request("POST", "/api/v1/tools/run", payload, { timeout: 60000 }); },
+    deepReview(caseId, payload) {
+      return this.request("POST", "/api/v1/cases/" + encodeURIComponent(caseId) + "/deep-review",
+        payload || {}, { timeout: 180000 });
+    },
     gateway() { return this.request("GET", "/api/v1/settings/gateway"); },
     saveCredential(credential) {
       return this.request("PUT", "/api/v1/settings/gateway", { credential });

@@ -243,6 +243,8 @@ void register_all_modules(ModuleRegistry& registry) {
   register_hardint_modules(registry);
   register_legal_modules(registry);
   register_osint_modules(registry);
+  register_imagery_modules(registry);
+  register_osint_extra_modules(registry);
 }
 
 }  // namespace uiiicrde

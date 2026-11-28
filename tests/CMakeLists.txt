@@ -18,11 +18,15 @@ set(UIIICRDE_TEST_SOURCES
   test_sandbox_security.cpp
   test_dpapi_vault.cpp
   test_osint.cpp
+  test_image_codec.cpp
+  test_deep_evidence.cpp
   test_orchestrator_isolation.cpp)
 
 add_executable(uiiicrde_tests ${UIIICRDE_TEST_SOURCES} test_main.cpp)
 target_link_libraries(uiiicrde_tests PRIVATE uiiicrde_core GTest::gtest GTest::gtest_main)
 target_include_directories(uiiicrde_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(uiiicrde_tests PRIVATE
+  UIIICRDE_TEST_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
 add_test(NAME uiiicrde_tests COMMAND uiiicrde_tests)
 set_tests_properties(uiiicrde_tests PROPERTIES TIMEOUT 300)

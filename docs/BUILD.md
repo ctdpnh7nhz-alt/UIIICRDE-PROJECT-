@@ -60,7 +60,7 @@ ctest --test-dir build/linux-cli --output-on-failure
 ./build/linux-cli/uiiicrde_cli --self-check-governance
 ```
 
-The desktop target is Windows-only; everything else is identical, including all 61 modules, the storage
+The desktop target is Windows-only; everything else is identical, including all 71 modules, the storage
 schema, the vault (ChaCha20 + HMAC instead of DPAPI), the sandbox and the API.
 
 ## Build options
@@ -92,7 +92,7 @@ Both workflows fail on compiler warnings, test failures and a missing HTTP 423 l
 ## Packaging
 
 ```bash
-./scripts/package_release.sh          # builds, tests, writes dist/UIIICRDE-v4.1.0-source.zip + SHA256SUMS.txt
+./scripts/package_release.sh          # builds, tests, writes dist/UIIICRDE-v4.2.0-source.zip + SHA256SUMS.txt
 ```
 
 The source archive excludes build output, VCS metadata, local storage and secrets. `SHA256SUMS.txt` covers

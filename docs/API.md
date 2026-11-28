@@ -27,7 +27,7 @@ All responses set `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. 
 {
   "success": true,
   "product": "UIIICRDE",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "codename": "OBSIDIAN",
   "uptime_ms": 1204,
   "hardware_threads": 32,
@@ -209,3 +209,75 @@ A case with no evidence returns `400 MISSING_EVIDENCE`.
 
 `GET /` and `GET /<asset>` serve the `ui/` tree with correct content types. `..` is rejected, non-`GET`
 methods return `405`, and anything outside the UI root returns `403`.
+
+## Connections
+
+`GET /api/v1/providers` → `200`
+
+Returns every declared outside source with `purpose`, `env_vars`, `access`, `wired`
+(whether an adapter ships in this build) and `configured` (whether the key is present in
+the vault or the environment). It never returns a key value. Example fragment:
+
+```json
+{
+  "success": true,
+  "total": 74,
+  "wired": 13,
+  "keyed_configured": 1,
+  "missing_env_vars": ["WINDY_API_KEY", "OPENEYE_API_KEY"],
+  "providers": [
+    {
+      "id": "windy-webcams",
+      "name": "Windy Webcams",
+      "category": "Public cameras",
+      "purpose": "The largest indexed network of public webcams; search by point and radius.",
+      "env_vars": ["WINDY_API_KEY"],
+      "access": "free tier",
+      "wired": true,
+      "modules": [67],
+      "configured": false
+    }
+  ]
+}
+```
+
+## Laboratory tools
+
+`GET /api/v1/tools` → `200`
+
+The manifest of forensic command-line tools, whether each binary was found on `PATH`, and
+its purpose. The execution contract is returned with it:
+
+```json
+{
+  "success": true,
+  "total": 18,
+  "available": 3,
+  "contract": "argv only, no shell, evidence confined to the case workspace, bounded timeout, captured output hashed",
+  "tools": [
+    { "id": "exiftool", "name": "ExifTool", "binary": "exiftool", "available": false,
+      "category": "Metadata", "purpose": "Every tag, group and maker note in a file, as JSON.",
+      "input_kind": "any", "network": false }
+  ]
+}
+```
+
+`POST /api/v1/tools/run` → `200` / `400` / `404` / `422`
+
+```json
+{ "case_id": "case-…", "tool": "exiftool", "evidence_id": 3, "timeout_ms": 20000 }
+```
+
+Runs one tool against one evidence object. `400 LAB_TOOL_REFUSED` covers an unknown tool,
+a missing binary and a path that escapes the case workspace. A non-zero exit is `422`
+with the captured stderr. Output is truncated for the response but its SHA-256 is always
+returned.
+
+## Deep review
+
+`POST /api/v1/cases/{id}/deep-review` → `200` / `404`
+
+Runs modules 62, 64, 65, 66, 68 and 71 against every evidence object in the case, persists
+the findings through the same deduplicating ledger path as a sweep, and returns them with
+a narrative. The request body accepts the same `policy` object as `/sweep`; network
+modules are not included in this pass.

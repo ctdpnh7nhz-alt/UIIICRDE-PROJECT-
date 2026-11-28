@@ -9,6 +9,7 @@
 #include <numbers>
 
 #include "uiiicrde/core/crypto.hpp"
+#include "uiiicrde/core/image_codec.hpp"
 
 namespace uiiicrde::imaging {
 namespace {
@@ -504,8 +505,22 @@ std::optional<RgbImage> load_rgb_image(const std::filesystem::path& path, std::s
       }
     }
   }
+  // JPEG (baseline) and PNG are what actually arrive from phones, screenshots
+  // and chat exports, so they are decoded here instead of being metadata-only.
+  if (data.size() >= 3 && data[0] == 0xFF && data[1] == 0xD8) {
+    std::string decode_error;
+    if (auto jpeg = decode_jpeg(data, &decode_error)) return jpeg;
+    if (error != nullptr) *error = decode_error;
+    return std::nullopt;
+  }
+  if (data.size() >= 8 && std::memcmp(data.data(), "\x89PNG\r\n\x1a\n", 8) == 0) {
+    std::string decode_error;
+    if (auto png = decode_png(data, &decode_error)) return png;
+    if (error != nullptr) *error = decode_error;
+    return std::nullopt;
+  }
   if (error != nullptr) {
-    *error = "pixel decoding is available for BMP and PGM/PPM rasters; use JPEG for metadata only";
+    *error = "pixel decoding supports BMP, PGM/PPM, baseline JPEG and PNG";
   }
   return std::nullopt;
 }
@@ -547,15 +562,17 @@ std::optional<GrayImage> load_image(const std::filesystem::path& path, std::stri
 
   if (auto bmp = decode_bmp(data)) return bmp;
   if (auto pnm = decode_pnm(data)) return pnm;
+  const std::string container = media_format(data);
+  if (container == "jpeg" || container == "png") {
+    std::string decode_error;
+    std::optional<RgbImage> rgb = container == "jpeg" ? decode_jpeg(data, &decode_error)
+                                                       : decode_png(data, &decode_error);
+    if (rgb.has_value()) return to_gray(*rgb);
+    if (error != nullptr) *error = decode_error;
+    return std::nullopt;
+  }
   if (error != nullptr) {
-    const std::string format = media_format(data);
-    if (format == "jpeg" || format == "png" || format == "gif") {
-      *error = "pixel decoding for " + format +
-               " is not available in the portable build; supply BMP or PGM/PPM for raster "
-               "analysis (metadata extraction still works)";
-    } else {
-      *error = "unsupported image container";
-    }
+    *error = "unsupported image container: " + container;
   }
   return std::nullopt;
 }

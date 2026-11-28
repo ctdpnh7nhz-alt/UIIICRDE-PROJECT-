@@ -526,6 +526,13 @@
                 (Store.state.prefs.citations ? " checked" : "") + ' /><span class="switch-track"></span></label></div></div>' +
           "</div>" +
 
+          '<div class="settings-section"><div class="section-title">Connections</div>' +
+            '<div class="settings-row"><div class="settings-row-text"><strong>Evidence sources</strong>' +
+              "<p>Every outside source this workstation can use, what it is for, and the key name it needs. Nothing is contacted until a key is present and live retrieval is on.</p></div>" +
+              '<div class="settings-row-control"><button class="btn btn-sm" data-action="load-providers">Check connections</button></div></div>' +
+            '<div id="connections-list" class="connections"><p class="tiny muted">Checking connections…</p></div>' +
+          "</div>" +
+
           '<div class="settings-section"><div class="section-title">Workspace</div>' +
             '<div class="settings-row"><div class="settings-row-text"><strong>Evidence integrity</strong>' +
               "<p>SHA-256 + BLAKE3 on ingest, 128 MiB per object, local SQLite ledger with review invalidation.</p></div>" +
@@ -563,6 +570,47 @@
         host.querySelector("#toggle-citations")?.addEventListener("change", (event) => {
           Store.setPref("citations", event.target.checked);
         });
+        const Bridge = global.UIIICRDE.Bridge;
+        const loadProviders = async () => {
+          const list = host.querySelector("#connections-list");
+          if (!list || !Bridge) return;
+          try {
+            const payload = await Bridge.providers();
+            const providers = (payload && payload.providers) || [];
+            if (!providers.length) {
+              list.innerHTML = '<p class="tiny muted">No sources are described by this build.</p>';
+              return;
+            }
+            const groups = new Map();
+            providers.forEach((provider) => {
+              if (!groups.has(provider.category)) groups.set(provider.category, []);
+              groups.get(provider.category).push(provider);
+            });
+            let markup = '<p class="tiny muted">' + providers.filter((item) => item.configured).length +
+              " connected · " + providers.length + " described · adapter built for " +
+              providers.filter((item) => item.wired).length + "</p>";
+            groups.forEach((items, category) => {
+              markup += '<div class="connection-group"><div class="connection-category">' + esc(category) +
+                "</div>" + items.map((provider) =>
+                  '<div class="connection-row">' +
+                    '<span class="connection-dot" data-on="' + Boolean(provider.configured) + '"></span>' +
+                    '<div class="connection-body"><strong>' + esc(provider.name) + "</strong>" +
+                      "<p>" + esc(provider.purpose) + "</p>" +
+                      (provider.env_vars && provider.env_vars.length
+                        ? '<code>' + provider.env_vars.map(esc).join(", ") + "</code>"
+                        : '<span class="tiny muted">no key needed</span>') +
+                    "</div>" +
+                    '<span class="pill' + (provider.wired ? " pill-ok" : "") + '">' +
+                      (provider.wired ? "adapter built" : "link only") + "</span>" +
+                  "</div>").join("") + "</div>";
+            });
+            list.innerHTML = markup;
+          } catch (error) {
+            list.innerHTML = '<p class="tiny muted">' + esc(error.message || "could not read connections") + "</p>";
+          }
+        };
+        host.querySelector('[data-action="load-providers"]')?.addEventListener("click", loadProviders);
+        loadProviders();
         host.querySelector('[data-action="credential"]')?.addEventListener("click", () => App.credentialModal());
         host.querySelector('[data-action="remove-credential"]')?.addEventListener("click", () => App.removeCredentialModal());
         host.querySelector('[data-action="test-gateway"]')?.addEventListener("click", (event) => {

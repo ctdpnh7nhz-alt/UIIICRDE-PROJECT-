@@ -1,6 +1,6 @@
 <div align="center">
 
-# UIIICRDE v4.1
+# UIIICRDE v4.2
 
 **Unidad Internacional de Inteligencia, Investigación, Coordinación, Respuesta y Defensa Estratégica**
 
@@ -10,12 +10,12 @@ Local-first forensic OSINT / GEOINT / MASINT / SOCMINT / FININT / CYBINT / HARDI
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-0a0c10?style=flat-square&logo=windows&logoColor=white)](#build)
 [![UI](https://img.shields.io/badge/UI-Win32%20%2B%20WebView2-8fb6d9?style=flat-square&logo=microsoftedge&logoColor=white)](#desktop-shell)
 [![Build](https://img.shields.io/badge/build-CMake%203.28%2B%20%2B%20Ninja-064F8C?style=flat-square&logo=cmake&logoColor=white)](CMakeLists.txt)
-[![Tests](https://img.shields.io/badge/tests-44%20passing-7fc0ad?style=flat-square)](tests)
-[![Modules](https://img.shields.io/badge/modules-61%20%C2%B7%2035%2F21%2F5-8fb6d9?style=flat-square)](#intelligence-catalogue)
+[![Tests](https://img.shields.io/badge/tests-62%20passing-7fc0ad?style=flat-square)](tests)
+[![Modules](https://img.shields.io/badge/modules-71%20%C2%B7%2044%2F22%2F5-8fb6d9?style=flat-square)](#intelligence-catalogue)
 [![Governance](https://img.shields.io/badge/governance-HTTP%20423%20hard%20lock-b98a86?style=flat-square)](#hard-laws)
 [![Telemetry](https://img.shields.io/badge/telemetry-zero-7fc0ad?style=flat-square)](#hard-laws)
 [![License](https://img.shields.io/badge/license-Ethical%20Source-c9a978?style=flat-square)](LICENSE)
-[![Status](https://img.shields.io/badge/status-v4.1.0%20OBSIDIAN-0a0c10?style=flat-square)](#)
+[![Status](https://img.shields.io/badge/status-v4.2.0%20OBSIDIAN-0a0c10?style=flat-square)](#)
 
 Founder ID `AR-0427` · Obsidian Labs · Lead Architect **Ryan / Mohamed El Karri** · Co-Developer **Moha / Mohamed El Makki**
 
@@ -25,13 +25,13 @@ Founder ID `AR-0427` · Obsidian Labs · Lead Architect **Ryan / Mohamed El Karr
 
 ## What this is
 
-UIIICRDE v4.1 is a native C++20 forensic workstation for lawful investigations: fraud, missing persons,
+UIIICRDE v4.2 is a native C++20 forensic workstation for lawful investigations: fraud, missing persons,
 infrastructure abuse and evidence preservation. It ingests artefacts, hashes them twice, records an
-append-only custody chain, runs 61 intelligence modules across seven disciplines, and exports a
+append-only custody chain, runs 71 intelligence modules across seven disciplines, and exports a
 court-style VerumSeal dossier in which every statement is tagged as **direct observation**, **external
 record** or **model hypothesis**.
 
-4.1 adds six working OSINT modules (indicator classification, username footprinting, domain/IP
+4.2 adds six working OSINT modules (indicator classification, username footprinting, domain/IP
 intelligence, dated satellite comparison, PDF document parsing and contact pivots), in-tree DEFLATE and PDF
 text extraction, and a chat-first interface in which the model, module registry and credential values never
 appear. Analysts upload a statement, PDF or photograph, ask in plain language, and compare a coordinate
@@ -51,7 +51,7 @@ shell uses the system WebView2 runtime.
 │  Authenticated loopback API  127.0.0.1 · X-UIIICRDE-Token (256-bit)       │
 ├───────────────────────────────────────────────────────────────────────────┤
 │  GovernanceEnforcer  ──►  423 for 17/22/35/43/46, 403 for unapproved net  │
-│  ModuleRegistry (55) ──►  GEOINT MASINT SOCMINT FININT CYBINT HARDINT LEGAL│
+│  ModuleRegistry (71) ──►  GEOINT MASINT SOCMINT FININT CYBINT HARDINT LEGAL│
 ├───────────────────────────────────────────────────────────────────────────┤
 │  ForensicDatabase (SQLite WAL) · custody hash chain · review trigger      │
 │  EvidenceIngestor (128 MiB cap, dual SHA-256 + BLAKE3, read-only blobs)   │
@@ -95,7 +95,7 @@ narrative tagged `MODEL_HYPOTHESIS`.
 | Web scraping | on | Venice `enable_web_scraping` for URLs in the prompt. |
 | Tools | 8 | `list_modules`, `run_module`, `list_evidence`, `read_evidence`, `terminal`, `web_fetch`, `seal_dossier`, `finish`. |
 
-The 61-module catalogue is exposed to the model through tool calls, not pasted into the prompt. Locked
+The 71-module catalogue is exposed to the model through tool calls, not pasted into the prompt. Locked
 modules 17/22/35/43/46 are rejected at the tool boundary with HTTP 423, so the model cannot talk its way
 past the governance lock.
 
@@ -116,6 +116,39 @@ The `terminal` tool and the sandbox view run inside a throwaway container:
 If no container runtime is installed, the terminal refuses to run (`EPHEMERAL_SANDBOX_UNAVAILABLE`)
 rather than falling back to host execution. That refusal is deliberate: the app cannot damage the
 analyst's disk because it never gets a host shell.
+
+## Deep evidence review
+
+For the case that starts with one photograph, the composer has a **deep review** pass that runs the
+imagery pack in one go and returns a plain-language summary:
+
+```bash
+curl -s -X POST "$BASE/api/v1/cases/$CASE/deep-review" \
+  -H "X-UIIICRDE-Token: $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"policy":{"allow_external_transmission":false}}'
+```
+
+It measures the pixels (exposure, shadow headroom, noise, sharpness, colour, block grid), builds the
+palette and zone colours, measures the window and room geometry, reads the JPEG provenance, orders every
+dated artefact in the case, and reports which laboratory tools are installed. With GPS and a timestamp it
+puts the sun where it was and checks any shadow the analyst measured. It does not identify anyone.
+
+`docs/CAPABILITIES.md` walks through that exact scenario step by step, including what each result can and
+cannot support.
+
+## Connections
+
+About seventy outside sources are declared with their purpose, key name, cost and adapter status. The full
+list is generated from the code into `docs/PROVIDERS.md`; the interface shows the same list in **Settings →
+Connections** and marks which ones are already connected.
+
+```bash
+curl -s "$BASE/api/v1/providers" -H "X-UIIICRDE-Token: $TOKEN"   # what exists, what is configured
+curl -s "$BASE/api/v1/tools" -H "X-UIIICRDE-Token: $TOKEN"       # which lab tools this machine has
+```
+
+Keys go into the local vault or the process environment. No key value is ever returned by an endpoint,
+written to a case or included in a report.
 
 ## Screenshots
 
@@ -161,7 +194,7 @@ per run and are audited with destination and payload hash.
 
 ## Intelligence catalogue
 
-**61 modules · 35 FUNCTIONAL · 21 PARTIAL · 5 LOCKED (HTTP 423)**
+**71 modules · 44 FUNCTIONAL · 22 PARTIAL · 5 LOCKED (HTTP 423)**
 
 | Discipline | IDs | Modules |
 |------------|-----|---------|
@@ -208,7 +241,7 @@ no system GTest is found.
 ## Run
 
 ```bash
-# governance self-check: 61 modules, exact status counts, 423 on all five locks
+# governance self-check: 71 modules, exact status counts, 423 on all five locks
 uiiicrde_cli --self-check-governance
 
 # authenticated API + UI on loopback (prints the per-launch 64-hex token)
@@ -246,7 +279,7 @@ All routes require `X-UIIICRDE-Token` and bind to `127.0.0.1` by default.
 | POST | `/api/v1/cases/{id}/review` | `201`, or `409` when there is no evidence |
 | GET | `/api/v1/cases/{id}/findings` | persisted findings by tier |
 | POST | `/api/v1/cases/{id}/dossier` | VerumSeal PDF + seal manifest |
-| GET | `/api/v1/modules` | 61-module catalogue and status counts |
+| GET | `/api/v1/modules` | 71-module catalogue and status counts |
 | POST | `/api/v1/modules/{id}/run` | `423` for 17/22/35/43/46, `403` for blocked egress |
 | POST | `/api/v1/orchestrator/run` | dual-pass planning + verification report |
 | POST | `/api/v1/sandbox/exec` | allowlisted tool execution inside the case workspace |
@@ -264,7 +297,7 @@ ctest --test-dir build/linux-cli --output-on-failure
 | Suite | Contract |
 |-------|----------|
 | `test_governance_locks` | 423 at registry **and** API for 17/22/35/43/46 even with external-egress and bypass parameters; token required |
-| `test_modules_registry` | exactly 61 ids once, 35 FUNCTIONAL / 21 PARTIAL / 5 LOCKED, category distribution, stable identities |
+| `test_modules_registry` | exactly 71 ids once, 44 FUNCTIONAL / 22 PARTIAL / 5 LOCKED, category distribution, stable identities |
 | `test_storage_custody` | SHA-256 + BLAKE3 published vectors, 128 MiB + 1 byte rejected with 413, review invalidation trigger, hash-chained ledger |
 | `test_sandbox_security` | allowlist enforcement, metacharacter rejection, traversal and absolute-path escape rejection, real `sha256sum` execution |
 | `test_dpapi_vault` | round-trip, no plaintext on disk, names-only listing, tamper detection, 0600 key file on POSIX |
@@ -278,7 +311,7 @@ ctest --test-dir build/linux-cli --output-on-failure
 include/uiiicrde/      core · vault · storage · net · modules · sandbox · orchestrator · legal · api
 src/                   matching implementation units + cli + desktop (Win32/WebView2)
 ui/                    Liquid Glass frontend: tokens/layout/components/views CSS, bridge/store/views/app JS
-tests/                 ten GoogleTest suites (44 tests) + shared fixtures
+tests/                 seventeen GoogleTest suites (62 tests) + shared fixtures
 docs/                  ARCHITECTURE · API · MODULES · BUILD
 scripts/               Windows build, NSIS installer, release packaging
 third_party/sqlite3/   vendored SQLite 3.50.4 amalgamation
@@ -294,7 +327,7 @@ through `local()` only — no CDN request is possible; the CSP forbids remote or
 
 ## Scope and honest status
 
-- **Verified in this repository's Linux build:** 61 modules registered with exact counts, governance locks at
+- **Verified in this repository's Linux build:** 71 modules registered with exact counts, governance locks at
   both layers, 44/44 GoogleTest tests, dual-hash vectors, 128 MiB guard, review-invalidation trigger,
   custody chain, sandbox rejections, encrypted vault, orchestrator isolation, CLI self-check, PDF upload and
   text extraction on a real case, local indicator sweep, and the loopback API serving the UI.

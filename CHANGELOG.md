@@ -3,6 +3,41 @@
 All notable changes are recorded here. The format follows Keep a Changelog and the project uses semantic
 versioning for the engine and dossier schema (`verumseal/1`).
 
+## [4.2.0] — 2026-11-28 — OBSIDIAN
+
+### Added
+
+- Ten deep-evidence modules, bringing the catalogue to 71 (44 FUNCTIONAL / 22 PARTIAL /
+  5 LOCKED): **SceneCensus** (62), **SolarLock** (63), **PaletteWeave** (64), **GlazingGrid** (65),
+  **SpliceTrace** (66), **CameraHunt** (67), **LabBench** (68), **OnionSeal** (69), **DorkForge** (70)
+  and **ChronoWeave** (71).
+- In-tree baseline JPEG decoder (Huffman, DCT, 4:4:4 / 4:2:2 / 4:2:0, restart markers) and a PNG
+  decoder on the existing DEFLATE core. Photographs are now measured pixel by pixel instead of being
+  read for metadata only; progressive and arithmetic-coded JPEGs are refused with a precise reason.
+- SHA3-256 (FIPS 202) and offline .onion v3 validation: base32, checksum, version and typo detection,
+  with no Tor client and no crawling.
+- Laboratory tool bridge: eighteen forensic CLIs declared with fixed argv, PATH detection, workspace
+  confinement, bounded timeout and SHA-256 of captured output. A missing binary is reported as missing.
+- Connection catalogue: 70+ sources with purpose, environment variable, access tier and adapter status,
+  served at `GET /api/v1/providers`, rendered in Settings, and generated into `docs/PROVIDERS.md` by
+  `uiiicrde_catalogue` so the documentation cannot drift.
+- `GET /api/v1/tools`, `POST /api/v1/tools/run` and `POST /api/v1/cases/{id}/deep-review` (modules
+  62/64/65/66/68/71 in one pass, findings persisted and deduplicated like the standard sweep).
+- `docs/CAPABILITIES.md` (plain-language behaviour and refusals), `docs/OSINT_SOURCES.md` (what was
+  taken from the public OSINT collections and what was deliberately refused), `docs/PROVIDERS.md` and
+  `docs/LAB_TOOLS.md` (generated).
+- Settings now shows every connection grouped by category with a connected indicator and the exact key
+  names it needs.
+
+### Changed
+
+- NOAA solar position moved into `core/solar` so GEOINT and the imagery modules share one implementation.
+- Version, module counts, self-check assertions and documentation moved to 4.2.0 / 71 modules / 62 tests.
+
+### Fixed
+
+- Duplicate 4.1.0 heading in this changelog; the 55-module entry is now correctly labelled 4.0.0.
+
 ## [4.1.0] — 2026-11-28 — OBSIDIAN
 
 ### Added
@@ -38,7 +73,7 @@ versioning for the engine and dossier schema (`verumseal/1`).
 - Tier pills no longer stretch across finding and evidence rows; custody events show actor, UTC time and
   detail; timestamps are rendered in UTC.
 
-## [4.1.0] — 2026-11-28 — OBSIDIAN
+## [4.0.0] — 2026-11-27 — OBSIDIAN
 
 ### Added
 

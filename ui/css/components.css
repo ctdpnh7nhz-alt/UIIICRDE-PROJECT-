@@ -522,3 +522,15 @@
 
 .spinner { width: 14px; height: 14px; border-radius: 999px; border: 1.5px solid var(--line-strong); border-top-color: var(--text-2); animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Connections: the source catalogue in Settings. Plain rows, no decoration. */
+.connections { display: grid; gap: 14px; margin-top: 12px; }
+.connection-group { display: grid; gap: 6px; }
+.connection-category { font-size: var(--fs-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.connection-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.connection-row:first-of-type { border-top: 0; }
+.connection-dot { width: 6px; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--text-3); }
+.connection-dot[data-on="true"] { background: var(--ok); }
+.connection-body strong { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.connection-body p { margin: 2px 0 4px; font-size: var(--fs-xs); color: var(--text-3); }
+.connection-body code { font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--text-2); }

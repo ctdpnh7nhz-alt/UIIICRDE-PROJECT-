@@ -1,6 +1,6 @@
 # Intelligence catalogue
 
-61 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
+71 modules, seven disciplines. `FUNCTIONAL` modules perform their full local analysis. `PARTIAL` modules
 perform the documented deterministic analysis locally and honestly report the missing corpus/model instead of
 fabricating output. `LOCKED` modules can never execute.
 
@@ -122,3 +122,23 @@ external-transmission opt-in.
 
 These five are `ModuleStatus::LockedHttp423`, return `HTTP_423_GOVERNANCE_LOCKED` at every entry point, and are
 excluded from orchestration planning. The compile-time set lives in `GovernanceEnforcer::locked_module_ids()`.
+
+## Deep-evidence modules — 62–71
+
+These were added in 4.2 to cover the "one photograph and nothing else" case, plus the
+three gaps that every investigation hits: validating an address, turning an indicator
+into reproducible queries, and ordering the case in time. Every row below is local and
+deterministic unless the row says otherwise.
+
+| ID | Module | Discipline | Status | Primary tier | Implementation |
+|----|--------|-----------|--------|--------------|----------------|
+| 62 | SceneCensus | MASINT | FUNCTIONAL | DIRECT | Decoded RGB, 256-bin luminance histogram, deep-shadow and clipping shares, noise sigma from the high-pass median, Laplacian variance, colourfulness, 8-pixel block-grid energy |
+| 63 | SolarLock | GEOINT | FUNCTIONAL | DIRECT + HYPOTHESIS | NOAA solar position from EXIF GPS/time or parameters; daylight phase; expected shadow ratio; observed shadow azimuth and length compared against the sun; latitude band inversion |
+| 64 | PaletteWeave | MASINT | FUNCTIONAL | DIRECT + HYPOTHESIS | Deterministic k-means palette, HSV family naming, top/middle/bottom zone colours, YCbCr skin-tone share, gray-world white balance |
+| 65 | GlazingGrid | GEOINT | FUNCTIONAL | DIRECT + HYPOTHESIS | Sobel + Hough line classification, pane pitch and periodicity, sky share in the top third, horizon step detection, left-right symmetry |
+| 66 | SpliceTrace | MASINT | FUNCTIONAL | DIRECT + HYPOTHESIS | JPEG marker and quantisation-table parsing with a table fingerprint, thumbnail presence, EXIF-vs-decoded dimension check, Software tag, re-save grid periodicity |
+| 67 | CameraHunt | GEOINT | PARTIAL | EXTERNAL + HYPOTHESIS | Windy, OpenWebcamDB and OpenEye adapters for public cameras near a point, with citations; map links and perceptual hash for the manual reverse-image step. Requires live retrieval and a provider key |
+| 68 | LabBench | MASINT | FUNCTIONAL | DIRECT | Runs installed forensic CLIs (exiftool, file, strings, tesseract, pdfinfo, ffprobe, …) with argv only, workspace confinement, bounded timeout and SHA-256 of captured output |
+| 69 | OnionSeal | CYBINT | FUNCTIONAL | DIRECT | RFC 4648 base32 + SHA3-256 over ".onion checksum" + public key + version; v2 legacy detection; typo detection; no network |
+| 70 | DorkForge | SOCMINT | FUNCTIONAL | DIRECT | Indicator extraction and ten fixed query templates across Google, Bing, DuckDuckGo, Yandex, Brave, GitHub code, Wayback, urlscan and paste mirrors |
+| 71 | ChronoWeave | GEOINT | FUNCTIONAL | DIRECT + HYPOTHESIS | EXIF DateTimeOriginal/DateTime, PDF CreationDate/ModDate and filename dates normalised to UTC, sorted, with same-file clock conflicts flagged |

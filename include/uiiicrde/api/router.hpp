@@ -33,6 +33,8 @@ class ApiRouter {
   HttpResponseData modules() const;
   HttpResponseData run_module(int module_id, const Json& body);
   HttpResponseData orchestrate(const Json& body);
+  HttpResponseData agent_run(const Json& body);
+  HttpResponseData agent_tools() const;
   HttpResponseData sandbox_exec(const Json& body);
   HttpResponseData store_secret(const Json& body);
   HttpResponseData list_secrets() const;

@@ -33,8 +33,9 @@ record** or **model hypothesis**.
 
 The engine is hermetic. The only third-party code compiled into the core is a vendored SQLite 3.50.4
 amalgamation; SHA-256, BLAKE3, MD5, MurmurHash3, HMAC, ChaCha20, FFT/DSP, image decoding, EXIF parsing
-and PDF generation are implemented in-tree. HTTPS adapters can be enabled with the optional libcurl
-build, and the desktop shell uses the system WebView2 runtime.
+and PDF generation are implemented in-tree. HTTPS runs through the system `curl` transport when it is
+available (verified against the live Venice API) or through the in-tree socket client, and the desktop
+shell uses the system WebView2 runtime.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
@@ -51,6 +52,71 @@ build, and the desktop shell uses the system WebView2 runtime.
 │  SecretVault (DPAPI / ChaCha20-HMAC) · CaseSandbox · AiOrchestrator       │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
+
+## Install
+
+Windows (no admin rights required):
+
+```powershell
+git clone https://github.com/ctdpnh7nhz-alt/UIIICRDE-PROJECT-.git
+cd UIIICRDE-PROJECT-
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Linux:
+
+```bash
+git clone https://github.com/ctdpnh7nhz-alt/UIIICRDE-PROJECT-.git
+cd UIIICRDE-PROJECT-
+./install.sh
+```
+
+The installers build a Release binary, run the governance self-check, install into
+`%LOCALAPPDATA%\UIIICRDE` or `~/.local`, and add shortcuts / a desktop entry. Tagged builds are also
+produced by `.github/workflows/release.yml`.
+
+## Venice AI investigator
+
+The intake view has an **AI investigator** button next to the deterministic orchestrator. It drives a
+function-calling loop: the model chooses tools, reads their results, iterates, and finishes with a
+narrative tagged `MODEL_HYPOTHESIS`.
+
+| Setting | Default | Notes |
+|---|---|---|
+| Model | `e2ee-deepseek-v4-1-flash-1017-abliterated` | The requested DeepSeek V4.1 Flash 1017 Abliterated model. Change it in **Vault → AI investigator**; `deepseek-v4-1-flash-1017-uncensored` is the fallback for web-search-heavy runs. |
+| Reasoning | `high` | Sent as `reasoning_effort`; thinking is returned in the inspector trace. |
+| Web search | `auto` | Venice `enable_web_search`, with `enable_web_citations`. |
+| Web scraping | on | Venice `enable_web_scraping` for URLs in the prompt. |
+| Tools | 8 | `list_modules`, `run_module`, `list_evidence`, `read_evidence`, `terminal`, `web_fetch`, `seal_dossier`, `finish`. |
+
+The 55-module catalogue is exposed to the model through tool calls, not pasted into the prompt. Locked
+modules 17/22/35/43/46 are rejected at the tool boundary with HTTP 423, so the model cannot talk its way
+past the governance lock.
+
+Setup: **Vault & Governance → Venice.ai → Add key** (the value is sealed with DPAPI or ChaCha20-HMAC and
+never returned by the API), arm **external transmission** for the session, then run the investigator. The
+key is read from the vault, falling back to `VENICE_API_KEY`. A missing key fails cleanly with
+`AGENT_LLM_FAILED`; nothing leaves the machine until egress is armed.
+
+## Isolated OSINT terminal
+
+The `terminal` tool and the sandbox view run inside a throwaway container:
+
+- `docker run --rm` (or `podman`) with `--network none` by default;
+- a tmpfs workspace, `--read-only` root, dropped capabilities, no-new-privileges;
+- only the case's own evidence directory is mounted, never the host home or disk;
+- the container is destroyed on exit, so installed OSINT tools disappear with it.
+
+If no container runtime is installed, the terminal refuses to run (`EPHEMERAL_SANDBOX_UNAVAILABLE`)
+rather than falling back to host execution. That refusal is deliberate: the app cannot damage the
+analyst's disk because it never gets a host shell.
+
+## Screenshots
+
+![Intake command center](docs/screenshots/ui-intake.png)
+![55-module matrix](docs/screenshots/ui-modules.png)
+![Custody and evidence](docs/screenshots/ui-custody.png)
+![Vault and governance](docs/screenshots/ui-vault.png)
 
 ## Hard laws
 

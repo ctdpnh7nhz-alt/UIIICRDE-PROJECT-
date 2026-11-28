@@ -20,6 +20,15 @@
       secrets: [],
       moduleFilter: { discipline: "ALL", status: "ALL" },
       allowExternal: false,
+      agentSettings: {
+        model: "e2ee-deepseek-v4-1-flash-1017-abliterated",
+        reasoning_effort: "high",
+        web_search: "auto",
+        web_scraping: true,
+        citations: true,
+        thinking: true,
+        max_steps: 12
+      },
       busy: false
     },
     listeners: [],
@@ -43,6 +52,18 @@
 
     initialize() {
       try { this.state.activeCaseId = sessionStorage.getItem(LAST_CASE_KEY) || ""; } catch (_) { /* ignore */ }
+      try {
+        const saved = JSON.parse(localStorage.getItem("uiiicrde.agent.settings") || "null");
+        if (saved && typeof saved === "object") {
+          this.state.agentSettings = Object.assign({}, this.state.agentSettings, saved);
+        }
+      } catch (_) { /* ignore */ }
+    },
+
+    saveAgentSettings(settings) {
+      this.state.agentSettings = Object.assign({}, this.state.agentSettings, settings);
+      try { localStorage.setItem("uiiicrde.agent.settings", JSON.stringify(this.state.agentSettings)); } catch (_) { /* ignore */ }
+      this.emit();
     },
 
     setActiveCase(caseId) {

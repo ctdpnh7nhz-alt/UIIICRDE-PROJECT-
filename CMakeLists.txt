@@ -58,7 +58,10 @@ add_library(uiiicrde_core STATIC
   src/core/dsp.cpp
   src/core/imaging.cpp
   src/core/thread_pool.cpp
+  src/core/process.cpp
   src/net/http_client.cpp
+  src/net/curl_client.cpp
+  src/net/venice_client.cpp
   src/vault/secret_vault.cpp
   src/vault/auth_manager.cpp
   src/storage/forensic_db.cpp
@@ -74,9 +77,11 @@ add_library(uiiicrde_core STATIC
   src/modules/hardint.cpp
   src/modules/legal.cpp
   src/sandbox/case_sandbox.cpp
+  src/sandbox/ephemeral_env.cpp
   src/orchestrator/untrusted_evidence.cpp
   src/orchestrator/llm_client.cpp
   src/orchestrator/ai_orchestrator.cpp
+  src/orchestrator/agent.cpp
   src/legal/pdf_writer.cpp
   src/api/http_types.cpp
   src/api/router.cpp

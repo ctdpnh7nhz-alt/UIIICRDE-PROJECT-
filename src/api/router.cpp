@@ -8,6 +8,7 @@
 #include "uiiicrde/core/crypto.hpp"
 #include "uiiicrde/core/paths.hpp"
 #include "uiiicrde/modules/governance_enforcer.hpp"
+#include "uiiicrde/orchestrator/agent.hpp"
 #include "uiiicrde/orchestrator/ai_orchestrator.hpp"
 #include "uiiicrde/sandbox/case_sandbox.hpp"
 #include "uiiicrde/vault/auth_manager.hpp"
@@ -363,6 +364,48 @@ HttpResponseData ApiRouter::orchestrate(const Json& body) {
   return HttpResponseData::json(static_cast<int>(report.http_status), response);
 }
 
+HttpResponseData ApiRouter::agent_tools() const {
+  Json tools = Json::array();
+  for (const VeniceTool& tool : AgentOrchestrator::tools()) {
+    Json item = Json::object();
+    item["name"] = tool.name;
+    item["description"] = tool.description;
+    item["parameters"] = tool.parameters;
+    tools.push_back(item);
+  }
+  Json body = Json::object();
+  body["success"] = true;
+  body["provider"] = "venice-ai";
+  body["model"] = VeniceClient::default_model();
+  body["tools"] = tools;
+  return HttpResponseData::json(200, body);
+}
+
+HttpResponseData ApiRouter::agent_run(const Json& body) {
+  const std::string case_id = body.at("case_id").as_string_or("");
+  const std::string prompt = body.at("prompt").as_string_or("");
+  if (case_id.empty() || prompt.empty()) {
+    return HttpResponseData::error(400, "AGENT_INPUT_REQUIRED",
+                                   "case_id and prompt are required");
+  }
+  if (!case_exists(case_id)) {
+    return HttpResponseData::error(404, "CASE_NOT_FOUND", "no case with id " + case_id);
+  }
+  ExecutionPolicy policy = policy_from_json(body.at("policy"));
+  if (!body.at("policy").is_object() && body.at("allow_external_transmission").is_bool()) {
+    policy.allow_external_transmission = body.at("allow_external_transmission").as_bool();
+  }
+  if (policy.authorized_by.empty()) policy.authorized_by = "ui-analyst";
+  AgentOrchestrator agent(registry_, &database_, &vault_, default_http_client());
+  const AgentReport report =
+      agent.run(case_id, prompt, policy, evidence_refs(case_id), body.at("options"));
+  Json response = Json::object();
+  response["success"] = report.ok;
+  response["report"] = report.to_json();
+  if (!report.error.ok()) response["error"] = report.error.to_json();
+  return HttpResponseData::json(static_cast<int>(report.http_status), response);
+}
+
 HttpResponseData ApiRouter::sandbox_exec(const Json& body) {
   const std::string case_id = body.at("case_id").as_string_or("");
   if (!case_exists(case_id)) {
@@ -511,6 +554,12 @@ HttpResponseData ApiRouter::handle_api(const HttpRequest& request) {
     }
     if (segments.size() == 4 && segments[2] == "orchestrator" && segments[3] == "run") {
       return orchestrate(request.json_body());
+    }
+    if (segments.size() >= 3 && segments[2] == "agent") {
+      if (segments.size() == 4 && segments[3] == "tools") return agent_tools();
+      if (segments.size() == 4 && segments[3] == "run" && request.method == "POST") {
+        return agent_run(request.json_body());
+      }
     }
     if (segments.size() == 4 && segments[2] == "sandbox" && segments[3] == "exec") {
       return sandbox_exec(request.json_body());

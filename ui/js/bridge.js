@@ -160,6 +160,8 @@
     modules() { return this.request("GET", "/api/v1/modules"); },
     runModule(moduleId, payload) { return this.request("POST", "/api/v1/modules/" + moduleId + "/run", payload); },
     orchestrate(payload) { return this.request("POST", "/api/v1/orchestrator/run", payload); },
+    agent(payload) { return this.request("POST", "/api/v1/agent/run", payload); },
+    agentTools() { return this.request("GET", "/api/v1/agent/tools"); },
     sandbox(caseId, argv, timeoutMs) {
       return this.request("POST", "/api/v1/sandbox/exec", { case_id: caseId, argv, timeout_ms: timeoutMs || 10000 });
     },

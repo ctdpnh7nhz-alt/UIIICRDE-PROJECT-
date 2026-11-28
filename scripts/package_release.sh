@@ -26,7 +26,7 @@ fi
 rm -rf "$STAGE" "$DIST/UIIICRDE-v${VERSION}-source.zip"
 mkdir -p "$STAGE"
 for path in CMakeLists.txt CMakePresets.json vcpkg.json README.md LICENSE SECURITY.md \
-            GOVERNANCE.md CHANGELOG.md .gitignore .clang-format .clang-tidy .editorconfig \
+            GOVERNANCE.md CHANGELOG.md .gitignore .clang-format .clang-tidy .editorconfig install.sh install.ps1 \
             include src ui tests docs scripts third_party .github; do
   [ -e "$path" ] && cp -a "$path" "$STAGE/"
 done

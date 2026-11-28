@@ -189,9 +189,23 @@
   .view-host { padding: var(--s-5) var(--s-6) var(--s-8); }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   .shell { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
-  .inspector { position: fixed; right: 0; top: 0; bottom: 0; width: var(--inspector-width); z-index: 40; }
+  .inspector {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--inspector-width);
+    z-index: 40;
+    background: var(--bg-sunken);
+    box-shadow: -24px 0 48px rgba(0, 0, 0, 0.45);
+    transform: translateX(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 180ms var(--ease), opacity 180ms var(--ease);
+  }
+  .shell.inspector-open .inspector { transform: none; opacity: 1; pointer-events: auto; }
   .shell.inspector-collapsed .inspector { transform: translateX(100%); }
 }
 

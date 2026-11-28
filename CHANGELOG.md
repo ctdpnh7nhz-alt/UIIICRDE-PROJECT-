@@ -27,7 +27,15 @@ versioning for the engine and dossier schema (`verumseal/1`).
 - Win32 + WebView2 desktop shell with dark titlebar, Mica backdrop, virtual local origin and in-process IPC.
 - Obsidian Glass UI: five views, Ctrl+1…5, Ctrl+K palette, evidence dropzone, module matrix with 423 modal,
   custody timeline, sandbox terminal, vault and egress kill switch.
-- Six GoogleTest suites (37 assertions) and a CLI governance self-check registered with CTest.
+- `AgentOrchestrator`: Venice AI function-calling investigator with reasoning effort, web search,
+  web scraping, citations, thinking traces and eight tools; locked modules blocked at the tool boundary.
+- `VeniceClient` and `CurlCliHttpClient`: HTTPS through the system curl binary with a private config file
+  (keys never on argv), verified against the live Venice model catalogue.
+- `EphemeralSandbox`: throwaway Docker/Podman container with tmpfs, read-only root, no host mounts and no
+  host fallback; returns `EPHEMERAL_SANDBOX_UNAVAILABLE` when no runtime exists.
+- One-command installers (`install.sh`, `install.ps1`), tagged release workflow, expanded Ethical Source
+  licence v1.1, and UI screenshots in `docs/screenshots`.
+- Six GoogleTest suites (37 tests) and a CLI governance self-check registered with CTest.
 - Windows and Linux CI workflows, CMake presets, vcpkg manifest, NSIS installer script and release packaging.
 
 ### Security

@@ -290,7 +290,7 @@ table.data .selected td { background: var(--accent-dim); }
   border: 1px dashed rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-panel);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent);
-  padding: var(--s-8) var(--s-6);
+  padding: var(--s-6) var(--s-5);
   text-align: center;
   transition: border-color 160ms var(--ease), background 160ms var(--ease);
   cursor: pointer;

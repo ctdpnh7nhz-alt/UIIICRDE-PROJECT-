@@ -97,7 +97,7 @@
       '<input type="file" id="file-input" multiple hidden /></div>' +
       '<div class="ingest-list" id="ingest-list"></div>' +
       '<div class="divider"></div>' +
-      '<div class="row" style="gap:8px"><input class="input mono" id="path-input" placeholder="…or ingest a local path (analyst workstation)" style="flex:1" />' +
+      '<div class="row" style="gap:8px"><input class="input mono" id="path-input" placeholder="…or ingest a local path" style="flex:1" />' +
       '<button class="btn" id="path-ingest">Ingest path</button></div>' +
       '<p class="hint" style="margin-top:8px">Evidence blobs are written read-only by content digest under the local storage root. Nothing leaves this machine.</p>' +
       "</div></div>" +
@@ -108,10 +108,13 @@
       '<div class="divider"></div>' +
       '<div class="stack"><span class="eyebrow">Case summary prompt</span>' +
       '<div class="prompt-bar"><textarea id="prompt-input" placeholder="e.g. Extract EXIF and solar shadow geometry from the uploaded photo, decode the linked Discord snowflake, and draft a VerumSeal dossier."></textarea></div>' +
-      '<div class="row-between"><label class="switch tiny muted"><input type="checkbox" id="external-toggle"' +
-      (state.allowExternal ? " checked" : "") + ' /><span class="switch-track"></span>Allow external transmission this session</label>' +
+      '<label class="switch tiny muted"><input type="checkbox" id="external-toggle"' +
+      (state.allowExternal ? " checked" : "") + ' /><span class="switch-track"></span>Allow external transmission</label>' +
+      '<div class="agent-actions"><button class="btn" id="agent-run">AI investigator</button>' +
       '<button class="btn btn-primary" id="orchestrate-run">Run orchestrator</button></div>' +
-      '<p class="hint">Dual-pass: plan and dispatch, then audit every claim against raw DIRECT_OBSERVATION output.</p></div>' +
+      '<p class="hint">Venice AI plans, calls tools and reads evidence. The deterministic orchestrator plans, dispatches, then audits.</p>' +
+      '<p class="hint mono">' + esc(state.agentSettings.model) + " · " +
+      esc(state.agentSettings.reasoning_effort) + " reasoning · web " + esc(state.agentSettings.web_search) + "</p></div>" +
       "</div></div></div>" +
 
       '<div class="panel"><div class="panel-head"><h2>Epistemic feed</h2>' +
@@ -161,6 +164,10 @@
     const run = root.querySelector("#orchestrate-run");
     if (run) {
       run.addEventListener("click", () => global.UIIICRDE.App.runOrchestrator(prompt.value.trim(), root));
+    }
+    const agent = root.querySelector("#agent-run");
+    if (agent) {
+      agent.addEventListener("click", () => global.UIIICRDE.App.investigate(prompt.value.trim(), root));
     }
     const external = root.querySelector("#external-toggle");
     if (external) {
@@ -381,6 +388,24 @@
       '<label class="switch"><input type="checkbox" id="killswitch-toggle"' + (state.allowExternal ? " checked" : "") +
       ' /><span class="switch-track"></span></label></div>' +
 
+      '<div class="panel"><div class="panel-head"><h2>AI investigator · Venice</h2>' +
+      '<span class="pill pill-ghost">tool calling</span></div><div class="panel-body">' +
+      '<div class="form-grid">' +
+      '<label class="field"><span>Model id</span><input class="mono" id="agent-model" value="' + esc(state.agentSettings.model) + '" /></label>' +
+      '<label class="field"><span>Reasoning effort</span><select id="agent-reasoning">' +
+      ["minimal", "low", "medium", "high", "xhigh", "max"].map((value) =>
+        '<option' + (state.agentSettings.reasoning_effort === value ? " selected" : "") + ">" + value + "</option>").join("") +
+      "</select></label></div>" +
+      '<div class="row wrap" style="gap:16px;margin-top:10px">' +
+      '<label class="switch small"><input type="checkbox" id="agent-web"' + (state.agentSettings.web_search !== "off" ? " checked" : "") + ' /><span class="switch-track"></span>Venice web search</label>' +
+      '<label class="switch small"><input type="checkbox" id="agent-scrape"' + (state.agentSettings.web_scraping ? " checked" : "") + ' /><span class="switch-track"></span>Scrape URLs in prompt</label>' +
+      '<label class="switch small"><input type="checkbox" id="agent-citations"' + (state.agentSettings.citations ? " checked" : "") + ' /><span class="switch-track"></span>Source citations</label>' +
+      '<label class="switch small"><input type="checkbox" id="agent-thinking"' + (state.agentSettings.thinking ? " checked" : "") + ' /><span class="switch-track"></span>Thinking mode</label></div>' +
+      '<div class="row-between" style="margin-top:10px"><p class="hint">Reasoning runs at the selected effort; thinking is shown in the inspector. ' +
+      'The E2EE Abliterated model disables web search by design.</p>' +
+      '<button class="btn btn-primary" id="agent-save">Save model settings</button></div>' +
+      "</div></div>" +
+
       '<div class="vault-grid">' +
       '<div class="panel"><div class="panel-head"><h2>Provider credentials</h2>' +
       '<span class="pill pill-ghost">' + esc(health.vault_backend || "vault") + "</span></div>" +
@@ -431,6 +456,9 @@
       const name = root.querySelector("#secret-name").value.trim();
       const value = root.querySelector("#secret-value").value;
       global.UIIICRDE.App.storeSecret(name, value);
+    });
+    root.querySelector("#agent-save")?.addEventListener("click", () => {
+      global.UIIICRDE.App.saveAgentSettings(root);
     });
     root.querySelector("#killswitch-toggle")?.addEventListener("change", (event) => {
       Store.state.allowExternal = event.target.checked;

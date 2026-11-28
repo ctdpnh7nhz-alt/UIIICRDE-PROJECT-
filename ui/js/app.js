@@ -22,13 +22,35 @@
     paletteIndex: 0,
 
     async boot() {
+      Store.initialize();
       const unlocked = Bridge.initialize();
       this.bindChrome();
       if (!unlocked) {
         this.showAuthGate();
         return;
       }
+      const gate = document.getElementById("auth-gate");
+      const shell = document.getElementById("shell");
+      if (gate) gate.hidden = true;
+      if (shell) shell.hidden = false;
       await this.start();
+      this.renderDefaultInspector();
+    },
+
+    renderDefaultInspector() {
+      const record = Store.state.activeCase;
+      if (!record || !document.getElementById("inspector-body")) return;
+      const evidence = Store.state.evidence.length;
+      document.getElementById("inspector-title").textContent = "Case posture";
+      document.getElementById("inspector-body").innerHTML =
+        '<dl class="kv"><dt>Case</dt><dd>' + esc(record.title) + "</dd>" +
+        "<dt>Status</dt><dd>" + esc(record.status) + "</dd>" +
+        "<dt>Classification</dt><dd>" + esc(record.classification) + "</dd>" +
+        "<dt>Evidence</dt><dd>" + evidence + " items</dd>" +
+        "<dt>Custody</dt><dd>" + (Store.state.chainValid ? "chain valid" : "not checked") + "</dd>" +
+        "<dt>Review</dt><dd>" + (Store.state.hasValidReview ? "signed off" : "action required") + "</dd></dl>" +
+        '<div class="divider"></div><p class="hint">Select evidence, a module or a finding to inspect its provenance. ' +
+        "Ctrl+K searches cases, modules and evidence.</p>";
     },
 
     showAuthGate() {
@@ -92,7 +114,9 @@
       document.getElementById("case-new").addEventListener("click", () => this.newCaseModal());
       document.getElementById("palette-open").addEventListener("click", () => this.openPalette());
       document.getElementById("inspector-close").addEventListener("click", () => {
-        document.getElementById("shell").classList.toggle("inspector-collapsed");
+        const shell = document.getElementById("shell");
+        shell.classList.toggle("inspector-collapsed");
+        shell.classList.remove("inspector-open");
       });
 
       const palette = document.getElementById("palette");
@@ -177,6 +201,7 @@
       try {
         await Store.loadCaseDetail(caseId);
         this.renderCurrentView();
+        this.renderDefaultInspector();
       } catch (failure) {
         this.toast(failure.message, "error");
       }
@@ -470,6 +495,94 @@
       }
     },
 
+    agentOptions() {
+      const settings = Store.state.agentSettings;
+      return {
+        model: settings.model,
+        reasoning_effort: settings.reasoning_effort,
+        web_search: settings.web_search,
+        web_scraping: Boolean(settings.web_scraping),
+        citations: Boolean(settings.citations),
+        thinking: Boolean(settings.thinking),
+        max_steps: Number(settings.max_steps) || 12,
+        temperature: 0.2
+      };
+    },
+
+    saveAgentSettings(root) {
+      const model = root.querySelector("#agent-model")?.value.trim();
+      const settings = {
+        model: model || "e2ee-deepseek-v4-1-flash-1017-abliterated",
+        reasoning_effort: root.querySelector("#agent-reasoning")?.value || "high",
+        web_search: root.querySelector("#agent-web")?.checked ? "auto" : "off",
+        web_scraping: Boolean(root.querySelector("#agent-scrape")?.checked),
+        citations: Boolean(root.querySelector("#agent-citations")?.checked),
+        thinking: Boolean(root.querySelector("#agent-thinking")?.checked),
+        max_steps: 12
+      };
+      Store.saveAgentSettings(settings);
+      this.toast("Investigator settings saved", "ok");
+      this.renderCurrentView();
+    },
+
+    async investigate(prompt, root) {
+      if (!Store.state.activeCaseId) { this.toast("Select a case first", "error"); return; }
+      if (!prompt) { this.toast("Describe what the investigator should find out", "error"); return; }
+      if (!Store.state.allowExternal) {
+        this.toast("Arm external transmission in Vault & Governance first — Venice AI is an external provider", "warn");
+        this.setView("vault");
+        return;
+      }
+      const button = root.querySelector("#agent-run");
+      if (button) { button.disabled = true; button.textContent = "Investigating…"; }
+      this.inspectHtml("AI investigator",
+        '<div class="stack"><span class="eyebrow">Venice AI</span><p class="secondary">Planning, selecting tools and reading results…</p>' +
+        '<div class="progress"><span style="width:35%"></span></div></div>');
+      try {
+        const payload = await Bridge.agent({
+          case_id: Store.state.activeCaseId,
+          prompt,
+          policy: { allow_external_transmission: true, authorized_by: "ui-analyst" },
+          options: this.agentOptions()
+        });
+        const report = payload.report || {};
+        const steps = (report.steps || []).map((step) =>
+          '<div class="timeline-item"><div class="timeline-dot ' + (step.ok ? "ok" : "warn") + '"></div>' +
+          '<div><div class="timeline-title">' + esc(step.tool) + ' <span class="tiny muted">· ' +
+          esc(step.duration_ms) + ' ms</span></div><div class="timeline-meta">' + esc(step.summary) +
+          '</div></div></div>').join("");
+        this.inspectHtml("AI investigator",
+          '<dl class="kv"><dt>Model</dt><dd>' + esc(report.model || "—") + "</dd>" +
+          "<dt>Steps</dt><dd>" + esc((report.steps || []).length) + "</dd>" +
+          "<dt>Verification</dt><dd>" + (report.verification_passed ? "passed" : "attention") + "</dd>" +
+          "<dt>Tokens</dt><dd>" + esc((report.usage && report.usage.prompt_tokens) || 0) + " in / " +
+          esc((report.usage && report.usage.completion_tokens) || 0) + " out</dd>" +
+          "<dt>Locked calls blocked</dt><dd>" + (report.blocked_locked_module_request ? "yes — HTTP 423" : "none") + "</dd></dl>" +
+          ((report.warnings || []).length ? '<div class="divider"></div>' +
+            report.warnings.map((warning) => '<p class="tiny muted">· ' + esc(warning) + "</p>").join("") : "") +
+          '<div class="divider"></div><span class="eyebrow">Tool trace</span><div class="timeline" style="margin-top:8px">' +
+          (steps || '<p class="hint">No tool calls were made.</p>') + "</div>" +
+          (report.thinking ? '<div class="divider"></div><details><summary class="small secondary">Reasoning trace</summary>' +
+            '<p class="tiny muted" style="white-space:pre-wrap;margin-top:6px">' + esc(report.thinking) + "</p></details>" : "") +
+          '<div class="divider"></div><span class="eyebrow">Investigator summary</span>' +
+          '<p class="small secondary" style="white-space:pre-wrap;margin-top:6px">' + esc(report.narrative || "No narrative returned.") + "</p>" +
+          '<p class="hint" style="margin-top:10px">The narrative is stored as MODEL_HYPOTHESIS. Tool findings keep their own tier.</p>');
+        await Store.loadCaseDetail(Store.state.activeCaseId);
+        this.renderCurrentView();
+        this.toast("Investigation finished · " + (report.steps || []).length + " tool calls", report.ok ? "ok" : "warn");
+      } catch (failure) {
+        const message = failure.message || "investigation failed";
+        this.inspectHtml("AI investigator",
+          '<div class="banner banner-danger"><span class="banner-icon">!</span><div><strong>' +
+          esc(failure.code || "ERROR") + "</strong><p class='tiny'>" + esc(message) + "</p></div></div>" +
+          '<p class="hint" style="margin-top:10px">Add the Venice key in Vault &amp; Governance, arm external transmission, then retry. ' +
+          "Local Ollama models use the deterministic orchestrator instead.</p>");
+        this.toast(message, "error");
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "AI investigator"; }
+      }
+    },
+
     async runSandbox(command) {
       if (!Store.state.activeCaseId) { this.toast("Select a case first", "error"); return; }
       const body = document.getElementById("terminal-body");
@@ -516,6 +629,8 @@
     },
 
     inspectHtml(title, html) {
+      document.getElementById("shell").classList.add("inspector-open");
+      document.getElementById("shell").classList.remove("inspector-collapsed");
       const shell = document.getElementById("shell");
       shell.classList.remove("inspector-collapsed");
       document.getElementById("inspector-title").textContent = title;

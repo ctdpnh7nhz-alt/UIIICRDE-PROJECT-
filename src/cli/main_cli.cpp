@@ -13,6 +13,7 @@
 #include "uiiicrde/core/paths.hpp"
 #include "uiiicrde/modules/governance_enforcer.hpp"
 #include "uiiicrde/modules/module_registry.hpp"
+#include "uiiicrde/orchestrator/agent.hpp"
 #include "uiiicrde/orchestrator/ai_orchestrator.hpp"
 #include "uiiicrde/storage/evidence_ingestor.hpp"
 #include "uiiicrde/storage/forensic_db.hpp"
@@ -33,6 +34,10 @@ void print_usage() {
       << "  --ingest CASE PATH            ingest evidence into a case\n"
       << "  --run-module ID --case C [--params JSON] [--evidence PATH]...\n"
       << "  --orchestrate CASE PROMPT     run the dual-pass orchestrator\n"
+      << "  --agent CASE PROMPT [--allow-external] [--model ID] [--reasoning high]\n"
+      << "                                run the tool-calling investigator (Venice AI)\n"
+      << "  --agent-tools                 print the investigator tool schemas\n"
+      << "  --http-probe URL              test the active HTTP transport (HTTPS included)\n"
       << "  --dossier CASE                run VerumSeal for a case\n"
       << "  --health                      print engine health JSON\n"
       << "  --storage                     print the storage root\n";
@@ -296,6 +301,68 @@ int main(int argc, char** argv) {
                                          context_for(engine, case_id, policy).evidence, false);
     std::cout << json_pretty(report.to_json()) << "\n";
     return report.ok ? 0 : 1;
+  }
+  if (has("--agent")) {
+    std::string case_id;
+    std::string prompt;
+    for (std::size_t i = 0; i + 2 < arguments.size(); ++i) {
+      if (arguments[i] == "--agent") {
+        case_id = arguments[i + 1];
+        prompt = arguments[i + 2];
+        break;
+      }
+    }
+    if (case_id.empty() || prompt.empty()) {
+      std::cerr << "--agent requires CASE PROMPT\n";
+      return 1;
+    }
+    ExecutionPolicy policy;
+    policy.authorized_by = "cli";
+    policy.allow_external_transmission = has("--allow-external");
+    Json options = Json::object();
+    options["model"] = flag_value("--model", "");
+    if (flag_value("--model", "").empty()) options["model"] = VeniceClient::default_model();
+    options["reasoning_effort"] = flag_value("--reasoning", "high");
+    options["max_steps"] = std::atoi(flag_value("--max-steps", "12").c_str());
+    AgentOrchestrator agent(engine.registry, &engine.database, &engine.vault,
+                            default_http_client());
+    const auto report =
+        agent.run(case_id, prompt, policy, context_for(engine, case_id, policy).evidence, options);
+    std::cout << json_pretty(report.to_json()) << "\n";
+    return report.ok ? 0 : 1;
+  }
+  if (has("--http-probe")) {
+    const std::string url = flag_value("--http-probe", "");
+    if (url.empty()) {
+      std::cerr << "--http-probe requires a URL\n";
+      return 1;
+    }
+    HttpRequestSpec request;
+    request.url = url;
+    request.method = "GET";
+    request.timeout_ms = 20000;
+    request.headers = {{"Accept", "application/json"}};
+    const HttpResponse response = default_http_client()->send(request);
+    Json body = Json::object();
+    body["transport"] = default_http_client()->transport_name();
+    body["ok"] = response.ok;
+    body["status"] = response.status;
+    body["bytes"] = static_cast<std::int64_t>(response.body.size());
+    body["error"] = response.error;
+    body["preview"] = response.body.substr(0, 300);
+    std::cout << json_pretty(body) << "\n";
+    return response.status == 0 ? 1 : 0;
+  }
+  if (has("--agent-tools")) {
+    Json tools = Json::array();
+    for (const VeniceTool& tool : AgentOrchestrator::tools()) {
+      Json item = Json::object();
+      item["name"] = tool.name;
+      item["description"] = tool.description;
+      tools.push_back(item);
+    }
+    std::cout << json_pretty(tools) << "\n";
+    return 0;
   }
   if (has("--dossier")) {
     const std::string case_id = flag_value("--dossier", "");

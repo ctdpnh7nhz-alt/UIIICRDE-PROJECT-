@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace uiiicrde {
@@ -30,6 +31,9 @@ class Json {
   Json(const char* value) : type_(Type::String), string_(value == nullptr ? "" : value) {}
   Json(std::string value) : type_(Type::String), string_(std::move(value)) {}
   Json(std::string_view value) : type_(Type::String), string_(value) {}
+  Json(std::initializer_list<std::pair<std::string, Json>> values) : type_(Type::Object) {
+    for (const auto& [key, value] : values) object_[key] = value;
+  }
 
   static Json array();
   static Json object();

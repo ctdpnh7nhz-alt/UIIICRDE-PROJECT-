@@ -1,5 +1,9 @@
 #include "uiiicrde/net/http_client.hpp"
 
+#include <cstdlib>
+
+#include "uiiicrde/net/curl_client.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <cstring>
@@ -232,13 +236,23 @@ SocketHttpClient& socket_client() {
   static SocketHttpClient client;
   return client;
 }
-HttpClient* g_default_client = &socket_client();
+HttpClient* choose_default_client() {
+  const char* forced = std::getenv("UIIICRDE_HTTP_TRANSPORT");
+  if (forced != nullptr && std::string(forced) == "socket") return &socket_client();
+  if (CurlCliHttpClient::available()) {
+    static CurlCliHttpClient curl_client;
+    return &curl_client;
+  }
+  return &socket_client();
+}
+
+HttpClient* g_default_client = choose_default_client();
 }  // namespace
 
 HttpClient* default_http_client() { return g_default_client; }
 
 void set_default_http_client(HttpClient* client) {
-  g_default_client = client == nullptr ? &socket_client() : client;
+  g_default_client = client == nullptr ? choose_default_client() : client;
 }
 
 }  // namespace uiiicrde
